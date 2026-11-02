@@ -12,13 +12,13 @@ class DemoTransportSeeder extends Seeder
 {
     public function run(): void
     {
-        $customer = DB::table('users')->where('role', 'CUSTOMER')->where('is_active', true)->value('id');
+        $customers = DB::table('users')->where('role', 'CUSTOMER')->where('is_active', true)->pluck('id')->all();
         $actor = DB::table('users')->whereIn('role', ['ADMINISTRATOR', 'LOGISTICS_OPERATOR'])->where('is_active', true)->value('id');
-        if (! $customer || ! $actor) {
+        if (empty($customers) || ! $actor) {
             throw new RuntimeException('Demo transport needs one active Customer and one active staff account.');
         }
 
-        DB::transaction(function () use ($customer, $actor): void {
+        DB::transaction(function () use ($customers, $actor): void {
             $now = CarbonImmutable::now('UTC');
 
             // Clean previous demo data for idempotent re-seeding
@@ -300,9 +300,13 @@ class DemoTransportSeeder extends Seeder
                         $volume = ($weight * 1.8) / 100;
                         $totalValuation = $weight * $unitVal;
 
+                        $assignedCustomer = count($customers) === 1 ? $customers[0] : (
+                            in_array($idx, [0, 3, 9, 12, 16, 22, 24, 25], true) ? $customers[0] : $customers[(abs($idx - 1) % (count($customers) - 1)) + 1]
+                        );
+
                         $shipmentId = DB::table('shipments')->insertGetId([
                             'shipment_number' => $number,
-                            'customer_id' => $customer,
+                            'customer_id' => $assignedCustomer,
                             'carrier_id' => $carriers[$mode],
                             'origin_location_id' => $locations[$origin],
                             'destination_location_id' => $locations[$destination],

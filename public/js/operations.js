@@ -183,6 +183,54 @@ function renderCustomerDashboard(data, ops, shipments) {
             '</div>' +
         '</div>' +
 
+        // Clean Minimalist Map Toolbar (Identical to admin: mode filters, regional focus, tile switchers, search)
+        '<div class="map-toolbar customer-map-toolbar" role="toolbar" aria-label="Kontrol Peta Pelacakan">' +
+            '<div class="map-toolbar-row primary-controls">' +
+                '<div class="toolbar-group">' +
+                    '<span class="toolbar-label">Moda:</span>' +
+                    '<div class="button-group mode-group" role="group">' +
+                        '<button type="button" class="tool-btn mode-filter active" data-mode="ALL">Semua (' + shipments.length + ')</button>' +
+                        '<button type="button" class="tool-btn mode-filter" data-mode="AIR"><span class="mode-dot air"></span>Udara (' + airCount + ')</button>' +
+                        '<button type="button" class="tool-btn mode-filter" data-mode="SEA"><span class="mode-dot sea"></span>Laut (' + seaCount + ')</button>' +
+                        '<button type="button" class="tool-btn mode-filter" data-mode="LAND"><span class="mode-dot land"></span>Darat (' + landCount + ')</button>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div class="toolbar-group">' +
+                    '<span class="toolbar-label">Fokus Wilayah:</span>' +
+                    '<div class="button-group region-group">' +
+                        '<button type="button" class="tool-btn quick-view-btn" data-region="aceh">Aceh & Unimal</button>' +
+                        '<button type="button" class="tool-btn quick-view-btn" data-region="sumut">Sumatera Utara</button>' +
+                        '<button type="button" class="tool-btn quick-view-btn" data-region="global">Seluruh Dunia</button>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+
+            '<div class="map-toolbar-row secondary-controls">' +
+                '<div class="toolbar-group">' +
+                    '<span class="toolbar-label">Peta:</span>' +
+                    '<div class="button-group tile-group">' +
+                        '<button type="button" class="tool-btn tile-btn ' + (currentTileKey === 'osm_standard' ? 'active' : '') + '" data-tile="osm_standard">OpenStreetMap</button>' +
+                        '<button type="button" class="tool-btn tile-btn ' + (currentTileKey === 'osm_hot' ? 'active' : '') + '" data-tile="osm_hot">OSM Cerah</button>' +
+                        '<button type="button" class="tool-btn tile-btn ' + (currentTileKey === 'esri_gray' ? 'active' : '') + '" data-tile="esri_gray">Kanvas Abu-abu</button>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div class="toolbar-group search-group">' +
+                    '<div class="map-search-wrap">' +
+                        '<input type="text" id="map-search-input" class="map-search-field" placeholder="Cari kargo atau nomor resi Anda...">' +
+                        '<button type="button" id="map-search-clear" class="map-search-clear" title="Hapus pencarian">×</button>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+        '</div>' +
+
+        // Customer Live OpenStreetMap Card (Identical Leaflet OSM engine, strictly scoped to this customer\'s cargo)
+        '<div class="ops-map-card">' +
+            '<div class="ops-map" id="operations-map" aria-label="Peta Pelacakan Kargo Anda"></div>' +
+            '<div class="map-source" id="map-source">Basis data OpenStreetMap · Menampilkan ' + shipments.length + ' armada kargo milik Anda yang bergerak secara live.</div>' +
+        '</div>' +
+
         // Active Shipments Showcase Panel
         '<section class="customer-showcase-panel">' +
             '<div class="customer-showcase-head">' +
@@ -245,6 +293,8 @@ function renderCustomerDashboard(data, ops, shipments) {
             '</section>' +
         '</div>' +
     '</div>';
+
+    initializeOperationsMap(shipments);
 }
 
 function renderCustomerShipmentCards(list) {
@@ -636,6 +686,77 @@ function renderFallbackCharts(statusCounts, modes, carriers) {
             Object.keys(opsStatusNames).map(k => '<div><span>' + opsStatusNames[k] + '</span><strong>' + (statusCounts[k] || 0) + '</strong></div>').join('') +
         '</div>';
     }
+}
+
+// ==========================================
+// PETA DETAIL PENGIRIMAN (LEAFLET OPENSTREETMAP)
+// ==========================================
+let detailMapInstance = null;
+drawMap = function (data) {
+    setTimeout(() => {
+        initDetailLeafletMap(data);
+    }, 30);
+    return '<div class="detail-map-frame" id="detail-leaflet-map" style="height:320px;width:100%;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:12px 0;background:#f8fafc"></div>' +
+        '<div class="map-legend"><span><b>●</b> Asal: ' + e(data.origin.name) + '</span><span style="color:#b45309">● Checkpoint (' + (data.points || []).length + ')</span><span style="color:#15803d">● Tujuan: ' + e(data.destination.name) + '</span></div>';
+};
+
+function initDetailLeafletMap(data) {
+    if (detailMapInstance) {
+        detailMapInstance.remove();
+        detailMapInstance = null;
+    }
+    const el = document.getElementById('detail-leaflet-map');
+    if (!el || typeof L === 'undefined' || !data || !data.origin || !data.destination) return;
+
+    const from = [Number(data.origin.latitude), Number(data.origin.longitude)];
+    const to = [Number(data.destination.latitude), Number(data.destination.longitude)];
+    const pts = (data.points || []).map(p => [Number(p.latitude), Number(p.longitude)]).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+
+    detailMapInstance = L.map(el, {
+        scrollWheelZoom: false,
+        zoomControl: true
+    }).setView(from, 6);
+
+    const tile = tileProviders[currentTileKey] || tileProviders.osm_standard;
+    L.tileLayer(tile.url, { attribution: tile.attribution }).addTo(detailMapInstance);
+
+    const fullRoute = [from, ...pts, to];
+    L.polyline(fullRoute, {
+        color: '#0284c7',
+        weight: 3,
+        opacity: 0.8,
+        dashArray: '6 6'
+    }).addTo(detailMapInstance);
+
+    // Origin marker (Blue)
+    L.circleMarker(from, {
+        radius: 7,
+        color: '#0284c7',
+        fillColor: '#0284c7',
+        fillOpacity: 1
+    }).bindPopup('<strong>Titik Asal:</strong><br>' + e(data.origin.name) + (data.origin.city ? '<br><small>' + e(data.origin.city) + '</small>' : '')).addTo(detailMapInstance);
+
+    // Destination marker (Green)
+    L.circleMarker(to, {
+        radius: 7,
+        color: '#059669',
+        fillColor: '#059669',
+        fillOpacity: 1
+    }).bindPopup('<strong>Titik Tujuan:</strong><br>' + e(data.destination.name) + (data.destination.city ? '<br><small>' + e(data.destination.city) + '</small>' : '')).addTo(detailMapInstance);
+
+    // Checkpoint markers
+    pts.forEach((pt, idx) => {
+        L.circleMarker(pt, {
+            radius: 5,
+            color: '#d97706',
+            fillColor: '#d97706',
+            fillOpacity: 0.9
+        }).bindPopup('<strong>Titik Checkpoint #' + (idx + 1) + '</strong>').addTo(detailMapInstance);
+    });
+
+    try {
+        detailMapInstance.fitBounds(L.latLngBounds(fullRoute), { padding: [30, 30] });
+    } catch (_) {}
 }
 
 // ==========================================
