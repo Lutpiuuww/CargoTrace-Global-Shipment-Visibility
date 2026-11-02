@@ -5,6 +5,8 @@
   <meta name="theme-color" content="#f8fafc"><meta name="csrf-token" content="{{ csrf_token() }}">
   <title>CargoTrace · Ruang kerja</title>
   <link rel="stylesheet" href="{{ asset('css/cargotrace.css') }}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="{{ asset('css/operations.css') }}?v={{ filemtime(public_path('css/operations.css')) }}">
 </head>
 <body>
 <div class="shell" id="shell" data-user='@json(["id" => auth()->id(), "name" => auth()->user()->name, "role" => auth()->user()->role->value])'>
@@ -25,12 +27,14 @@
     <div class="sidebar-foot"><span class="avatar" id="avatar"></span><div><strong id="sidebar-name"></strong><small id="sidebar-role"></small></div></div>
   </aside>
   <div class="main-wrap">
-    <header class="topbar"><button id="menu-toggle" class="icon-button mobile-only" aria-label="Buka menu" aria-expanded="false">☰</button><div class="breadcrumb" id="breadcrumb">Ringkasan</div><div class="topbar-actions"><span id="clock"></span><form action="/logout" method="post">@csrf<button class="button subtle" type="submit">Keluar</button></form></div></header>
+    <header class="topbar"><button id="menu-toggle" class="icon-button mobile-only" aria-label="Buka menu" aria-expanded="false">☰</button><div class="operations-title"><strong id="breadcrumb">Global Operations</strong><small>Visibilitas pengiriman dan fasilitas dunia</small></div><form id="global-search" role="search"><label class="sr-only" for="global-search-input">Cari pengiriman</label><input id="global-search-input" placeholder="Cari nomor pengiriman..."></form><div class="topbar-actions"><span id="clock"></span><form action="/logout" method="post">@csrf<button class="button subtle" type="submit">Keluar</button></form></div></header>
     <main id="content" class="content" tabindex="-1"><div class="loading">Memuat ruang kerja…</div></main>
   </div>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="{{ asset('js/cargotrace.js') }}" defer></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+<script src="{{ asset('js/cargotrace.js') }}?v={{ filemtime(public_path('js/cargotrace.js')) }}" defer></script>
+<script src="{{ asset('js/operations.js') }}?v={{ filemtime(public_path('js/operations.js')) }}" defer></script>
 </body>
 </html>
 

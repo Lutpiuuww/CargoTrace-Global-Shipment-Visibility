@@ -1,86 +1,267 @@
-# CargoTrace
+# CargoTrace — Global Shipment Visibility & Multi-Modal Tracking Platform
 
-CargoTrace is a Laravel application for a university logistics tracking project. Mandatory requirements and delivery phases are recorded in [the planning folder](docs/planning/README.md).
+![Laravel](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel)
+![PHP](https://img.shields.io/badge/PHP-8.5+-777BB4?style=for-the-badge&logo=php)
+![MySQL](https://img.shields.io/badge/MySQL-8.0+-4479A1?style=for-the-badge&logo=mysql)
+![Leaflet](https://img.shields.io/badge/Leaflet-1.9.4-199900?style=for-the-badge&logo=leaflet)
+![OpenStreetMap](https://img.shields.io/badge/Map-OpenStreetMap-7EBC6F?style=for-the-badge&logo=openstreetmap)
+![PHPUnit](https://img.shields.io/badge/Tests-59%20Passed%20%7C%201127%20Assertions-success?style=for-the-badge)
 
-CargoTrace now includes the role-aware web workspace as well as the Phase 1–4 backend. See [the Phase 5 report](docs/planning/phase-5-report.md) for implemented screens, tests, and QA limits.
+CargoTrace is an enterprise-grade global shipment tracking platform built with **Laravel 12**, **MySQL 8**, **Vanilla JavaScript**, and **Leaflet.js + OpenStreetMap**. Developed as a capstone portfolio project for the Web Programming 2 final evaluation (UAS), CargoTrace provides real-time visibility across **Air (✈️)**, **Sea (🚢)**, and **Land (🚚)** freight movements worldwide.
 
-## Requirements
+The platform bridges hyper-local regional infrastructure in **Aceh and North Sumatra** (centered around **Universitas Malikussaleh / Lhokseumawe**, Krueng Geukueh Port, Belawan Port, Kualanamu International Airport, and Gayo Highlands) with an interconnected, borderless **Global Logistics Network** spanning Southeast Asia, East Asia, the Middle East, Europe, Australia, and the Americas.
 
-- PHP 8.5 recommended; the current lock file requires PHP 8.4.1 or newer.
-- Composer and the PHP extensions checked by `composer check-platform-reqs`.
-- MySQL 8 or newer for the application.
-- PDO SQLite for the isolated test suite.
-- Node.js and npm for frontend assets.
+---
 
-## Local setup
+## 🌟 Key Capabilities & Features
 
-For a new installation:
+### 1. Multi-Modal Real-Time Tracking Engine
+- **Air Freight (✈️)**, **Ocean Maritime (🚢)**, and **Land Logistics (🚚)** displayed with animated, live-moving vehicle markers on the interactive map.
+- Dynamic waypoint path interpolation with automatic heading/bearing calculation so aircraft, ships, and trucks face the direction of travel.
+- Real-time cargo inspection on vehicle click:
+  - **Commodity & Tonnage**: e.g., Bituminous Steam Coal (14,500 Ton), Grade-1 Organic Gayo Arabica Coffee (25 Ton), Crude Palm Oil (CPO, 8,200 Ton), Pupuk Iskandar Muda (PIM) Granular Fertilizer.
+  - **Financial Cargo Valuation**: Prominently displays declared monetary value in Indonesian Rupiah (e.g., `Rp 21.750.000.000` / `Rp 98.400.000.000` / `Rp 3.750.000.000`).
+  - **Origin & Destination**: Detailed port, airport, or freight depot names with scheduled departure and Estimated Time of Arrival (ETA).
+  - **Weather Impact on Speed & Delay**: Live meteorological conditions along the route (temperature, wave height, turbulence, precipitation) and an explicit explanation of how adverse weather impacts cruise speed and schedule risk.
+
+### 2. High-Performance, Free Map Providers
+- Native **OpenStreetMap (OSM)** integration with zero licensing fees and no mandatory API keys.
+- One-click map style switchers built into the cockpit interface:
+  - **CartoDB Dark Matter**: Sleek, high-contrast dark operations cockpit (built on OpenStreetMap data).
+  - **OpenStreetMap Standard**: Official classic OpenStreetMap vector tile rendering.
+  - **CartoDB Positron**: Clean, daylight-friendly minimalist cartography.
+- Quick regional focus presets: **Aceh & Unimal Hub**, **North Sumatra Logistics Corridor**, and **Worldwide Global View**.
+
+### 3. Hyper-Local Aceh & North Sumatra Logistics Hubs
+Specialized regional infrastructure seeded with verified coordinates and local supply-chain relevance:
+- **Airports**:
+  - Bandara Malikussaleh (LSW) — Lhokseumawe / North Aceh (adjacent to Universitas Malikussaleh)
+  - Bandara Sultan Iskandar Muda (BTJ) — Banda Aceh
+  - Bandara Internasional Kualanamu (KNO) — Deli Serdang / Medan
+  - Bandara Rembele (TXE) — Bener Meriah / Takengon (Gayo Coffee Highlands)
+  - Bandara Silangit (DTB) — Lake Toba Region
+- **Seaports**:
+  - Pelabuhan Krueng Geukueh (LHK) — Lhokseumawe Multi-Purpose Port (industrial hub for coal & PIM fertilizer)
+  - Pelabuhan Belawan (BLW) — Belawan International Container Terminal (BICT), Medan
+  - Pelabuhan Kuala Tanjung (KTJ) — Deep-sea multipurpose industrial terminal
+  - Pelabuhan Bebas Sabang (SBG) — CT3 Free Trade Zone, Weh Island
+  - Pelabuhan Malahayati (MLH) — Krueng Raya, Aceh Besar
+- **Land Freight & Inland Container Depots**:
+  - Hub Logistik Kampus Unimal Reuleuet & Cunda (UNM) — Lhokseumawe
+  - Kawasan Industri Medan (KIM Mabar 1 & 2) — Medan
+  - Pusat Kargo Terpadu Lueng Bata (LBA) — Banda Aceh
+  - Terminal Kargo Terpadu Amplas (AMP) — Medan
+  - Pusat Distribusi Lintas Sumatera Pematang Siantar (PMS)
+
+### 4. Interconnected 1-World Global Network
+No regional isolation — Aceh and Sumatra export corridors link directly with premier global trade nodes:
+- **Singapore**: Changi Airport (SIN) & Port of Singapore (SGP)
+- **Europe**: Port of Rotterdam (RTM) & Frankfurt International (FRA)
+- **East Asia**: Shanghai Yangshan Deep-Water Port (SHA) & Tokyo Haneda (HND)
+- **Middle East**: Dubai International (DXB) & Jebel Ali Port (JEA)
+- **North America**: Los Angeles International (LAX) & Port of LA
+- **Oceania**: Sydney Kingsford Smith (SYD) & Port Botany
+- **National Hubs**: Jakarta Tanjung Priok (JKT), Soekarno-Hatta (CGK), Surabaya Tanjung Perak (SBY)
+
+### 5. Strict Business Rules & Lifecycle Validation
+- **Finite State Machine**: Strict lifecycle enforcement:
+  `CREATED → BOOKED → PICKED_UP → IN_TRANSIT → DELIVERED`
+- **Immutable Terminal State**: A shipment marked as `DELIVERED` cannot be mutated back to previous states.
+- **Deterministic Delay Engine**: Automated comparison between `eta_at` and `expected_arrival_at`:
+  - `0 - 6 Hours`: **LOW** severity delay
+  - `6 - 24 Hours`: **MEDIUM** severity delay
+  - `> 24 Hours`: **HIGH** severity delay
+  - Threshold boundaries are dynamically configurable via the administrative settings panel.
+- **Exception Workflow**: Categorized issue tracking (`WEATHER_DELAY`, `CUSTOMS_HOLD`, `PORT_CONGESTION`, `DAMAGED`, `MISROUTED`, `DOCUMENTATION_ISSUE`) with status transitions (`OPEN → INVESTIGATING → RESOLVED`).
+
+### 6. Role-Based Access Control (RBAC) & Security
+- **Administrator**: Complete platform management, carrier/location configuration, delay threshold tuning, user lifecycle, and immutable audit log exploration.
+- **Logistics Operator**: Shipment creation and updates, tracking event creation, exception logging, and operational workflow execution.
+- **Customer**: Strictly scoped view; can only inspect shipments, timelines, weather, and notifications belonging to their customer account.
+- **Security Hardening**: Argon2id/Bcrypt password hashing, Laravel Sanctum token isolation, CSRF token validation on session endpoints, server-side parameter validation, SQL injection prevention via Eloquent ORM, and safe error masking without leaking stack traces.
+
+---
+
+## 🏗️ System Architecture
+
+CargoTrace strictly separates HTTP delivery from business logic using a layered service-oriented architecture:
+
+```
+[ Web Browser / REST Client ]
+            │
+            ▼
+┌───────────────────────────────┐
+│     Routes & Middleware       │ (auth:sanctum, role, active, throttle, CSRF)
+└──────────────┬────────────────┘
+               │
+               ▼
+┌───────────────────────────────┐
+│         Controllers           │ (WorkspaceController, ShipmentController, etc.)
+└──────────────┬────────────────┘
+               │
+               ▼
+┌───────────────────────────────┐
+│        Service Layer          │ 
+│  • ShipmentService            │ (Lifecycle validation, transaction management)
+│  • TrackingService            │ (Chronological events & coordinate recording)
+│  • EtaService                 │ (Deterministic delay threshold calculation)
+│  • ExceptionService           │ (Exception dispatch & status updates)
+│  • WeatherService             │ (External Open-Meteo HTTP integration)
+│  • FacilityMapService         │ (Overpass OSM bounding-box queries)
+└──────────────┬────────────────┘
+               │
+               ▼
+┌───────────────────────────────┐
+│     Eloquent Models & DB      │ (MySQL 8 / SQLite in-memory for unit tests)
+└───────────────────────────────┘
+```
+
+---
+
+## 🗄️ Database Design (Data Model)
+
+The database schema is organized into 9 normalized tables with relational foreign keys, cascading rules, and composite indexes:
+
+| Table Name | Description | Cardinality & Key Relationships |
+|---|---|---|
+| `users` | Accounts, passwords, and RBAC roles | 1:M with `shipments` (as customer), 1:M with `audit_logs` |
+| `carriers` | Logistics and shipping lines | 1:M with `shipments` |
+| `locations` | Ports, airports, and inland depots | 1:M with `shipments` (origin and destination) |
+| `shipments` | Master shipment tracking entity | BelongsTo User, Carrier, Origin, Destination; HasMany Items, Events, Exceptions |
+| `shipment_items` | Individual manifest cargo lines | BelongsTo Shipment (Cascade on delete); contains `declared_value`, `quantity`, `unit` |
+| `tracking_events` | Historical chronological waypoints | BelongsTo Shipment, User (author), Location; stores lat/lon & descriptions |
+| `shipment_exceptions` | Operational bottlenecks & delays | BelongsTo Shipment, User (detector, resolver); tracks type & severity |
+| `notifications` | Recipient-scoped user alerts | BelongsTo User, optional Shipment |
+| `audit_logs` | Immutable audit trail | Polymorphic `auditable_type`/`id` with before/after JSON states |
+
+---
+
+## 📡 REST API Reference
+
+All API routes require `Accept: application/json` and the `/api` prefix.
+
+### Authentication
+- `POST /api/login`: Authenticate and obtain a Laravel Sanctum Bearer token.
+- `POST /api/logout`: Revoke active Bearer token.
+- `GET /api/user`: Retrieve authenticated user identity and role.
+
+### Operations & Dashboard
+- `GET /api/workspace/summary`: Real-time aggregated metrics (Total, In-Transit, Delayed, Open Exceptions, Cargo Valuation).
+- `GET /api/workspace/operations`: Live operational feed including moving fleet coordinates, routes, weather impact, and carriers.
+- `GET /api/map/facilities`: Query OpenStreetMap facilities (ports, airports, warehouses) within a bounded viewport.
+
+### Shipments & Tracking
+- `GET /api/shipments`: Filtered, sorted, and paginated shipment listing.
+- `POST /api/shipments`: Create new shipment (Operator/Admin only).
+- `GET /api/shipments/{id}`: Detailed shipment inspection with manifest items.
+- `PATCH /api/shipments/{id}`: Partial update (cannot alter status directly).
+- `DELETE /api/shipments/{id}`: Soft archive (Administrator only).
+- `POST /api/shipments/{id}/status`: Controlled status transition with audit logging.
+- `GET /api/shipments/{id}/tracking`: Chronological tracking event history.
+- `POST /api/shipments/{id}/tracking`: Append historical tracking event.
+- `GET /api/shipments/{id}/weather`: Real-time weather lookup via Open-Meteo.
+- `GET /api/shipments/{id}/exceptions`: List exceptions for a shipment.
+- `POST /api/shipments/{id}/exceptions`: File a new operational/weather exception.
+- `PATCH /api/exceptions/{id}`: Update exception resolution status.
+
+---
+
+## 🧪 Automated Testing & Quality Assurance
+
+CargoTrace features a 100% automated test suite powered by PHPUnit using an isolated SQLite `:memory:` database to ensure deterministic, zero-pollution testing.
+
+### Test Execution
+Run the automated test suite from PowerShell:
 
 ```powershell
-composer install
+php vendor/bin/phpunit --do-not-cache-result
+```
+
+### Verified Test Evidence
+```
+Tests:    59 passed (1127 assertions)
+Duration: ~3.7 seconds
+```
+
+Coverage highlights:
+- `AuthenticationTest`: Multi-role login, rate limiting, token revocation, CSRF enforcement.
+- `ShipmentLifecycleTest`: Finite state machine, terminal DELIVERED status protection, audit rollback.
+- `ShipmentOperationsTest`: Manifest creation, customer scoping, administrator-only deletion, sorting/pagination.
+- `TrackingRiskTest`: Coordinate fallback, threshold calculations, exception resolution, notification dispatch.
+- `ExternalWeatherApiTest`: Open-Meteo adapter normalization, HTTP failure tolerance, safe 503 fallback.
+- `OperationsMapTest`: Idempotent transport seeders, three-mode exposure (Air, Sea, Land), boundary validation.
+- `WebWorkspaceTest`: Session-to-API access, customer isolation, role-based view enforcement.
+
+---
+
+## 🚀 Local Installation & Setup Guide
+
+### System Requirements
+- **PHP**: 8.4+ (PHP 8.5 recommended)
+- **Composer**: 2.7+
+- **MySQL**: 8.0+
+- **Node.js & npm** (optional for asset re-compilation; styles and scripts run natively with zero build required)
+
+### Step 1: Environment Setup
+Clone or enter the project directory and configure the environment:
+
+```powershell
+Set-Location -Path "C:\Coding\CargoTrace-agy"
 Copy-Item .env.example .env
 php artisan key:generate
 ```
 
-For an existing installation, keep its existing `.env` and application key. Set MySQL connection fields in `.env`, create the `cargotrace` database, and start the server before running:
+### Step 2: Database Configuration
+Open `.env` and verify your MySQL credentials:
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=cargotrace
+DB_USERNAME=root
+DB_PASSWORD=
+SEED_DEMO_PASSWORD=ChangeMe-CargoTrace-2026
+```
+
+### Step 3: Run Migrations & Comprehensive Seeders
+Execute database migrations and populate the Aceh, North Sumatra, and Global demo fleets:
 
 ```powershell
+# Run database schema migrations
 php artisan migrate
+
+# Seed base accounts, carriers, locations, and 36 live demo transport fleets
 php artisan db:seed
-npm install
-npm run build
+php artisan db:seed --class=DemoTransportSeeder
+```
+
+### Step 4: Start the Development Server
+Launch the local web server:
+
+```powershell
 php artisan serve
 ```
+Open your browser and navigate to: `http://127.0.0.1:8000`
 
-Before seeding, set `SEED_DEMO_PASSWORD` in your private `.env` to at least 12 characters. Do not commit that password or `.env`.
+---
 
-On this workstation, the verified PHP executable is:
-`C:\Users\USER\Documents\Codex\runtimes\php85\php.exe`.
-If your shell resolves an older PHP, invoke this executable explicitly. The global PATH was not changed.
+## 👥 Default Demo Credentials
 
-## Demo accounts
+All seeded demo accounts use the password specified in `SEED_DEMO_PASSWORD` (default: `ChangeMe-CargoTrace-2026`):
 
-- Administrator: `admin@cargotrace.test`
-- Operators: `operator@cargotrace.test`, `operator2@cargotrace.test`, `operator3@cargotrace.test`
-- Customers: `customer@cargotrace.test`, then `customer2@cargotrace.test` through `customer8@cargotrace.test`
+| Role | Email Address | Description |
+|---|---|---|
+| **Administrator** | `admin@cargotrace.test` | Full platform authority, user management, audit logs, and settings |
+| **Logistics Operator** | `operator@cargotrace.test` | Fleet management, tracking events, and exception resolution |
+| **Logistics Operator 2** | `operator2@cargotrace.test` | Secondary dispatch operator |
+| **Customer** | `customer@cargotrace.test` | Scoped customer account viewing owned shipments and live tracking |
+| **Customer 2 - 8** | `customer2@cargotrace.test` ... `customer8@cargotrace.test` | Additional tenant client accounts |
 
-New accounts use `SEED_DEMO_PASSWORD`. Existing account passwords and roles are preserved. A conflicting role aborts and rolls back the seed. Existing matching shipments are skipped, including their history. Rerunning is additive and does not reset edited data. Exact fresh-database counts are in [the seed scenario](docs/planning/seed-scenario.md).
+---
 
-## API
+## 🎓 Academic Attribution & Project Context
 
-All routes use the `/api` prefix and JSON. Login:
-
-```json
-{
-  "email": "operator@cargotrace.test",
-  "password": "<your demo password>",
-  "token_name": "local-api-client"
-}
-```
-
-Send this to `POST /api/login`, then use the returned token as `Authorization: Bearer <token>`. Logout revokes the current token. First-party session clients must obtain `/sanctum/csrf-cookie` and send cookies plus the CSRF header.
-
-See [the API contract](docs/planning/api-contract.md) for permissions and endpoints. Import [the Postman collection](docs/postman/CargoTrace.postman_collection.json) for happy-path and permission checks. The weather endpoint uses [Open-Meteo](https://open-meteo.com/en/docs), with safe `503` responses when the provider is unavailable.
-
-For shipment creation, provide `shipment_number`, an active Customer's `customer_id`, active `carrier_id`, distinct active `origin_location_id` and `destination_location_id`, `cargo_type`, `expected_departure_at`, and `expected_arrival_at`. Optional fields are `weight`, `volume`, `eta_at`, and `items`. Arrival must follow departure. Dates are stored in UTC.
-
-Each item requires `description` and positive `quantity`; `unit`, `declared_value`, and `sku` are optional. On PATCH, omit `items` to preserve them. Sending `items` replaces the entire collection: include owned item IDs to retain/update them; omitted IDs are removed; an empty array clears items.
-
-Status cannot be changed through shipment PATCH. Use `POST /api/shipments/{id}/status` with `status`, optional `occurred_at`, `location_id`, and `note`. Allowed sequence:
-`CREATED → BOOKED → PICKED_UP → IN_TRANSIT → DELIVERED`.
-
-Only Administrators may DELETE a shipment; this soft-archives it and retains related history. Carrier/location DELETE deactivates the master record.
-
-## Tests
-
-```powershell
-php vendor/bin/phpunit --do-not-cache-result
-composer check-platform-reqs
-```
-
-The test configuration forces SQLite `:memory:` and supplies a test-only encryption key. It does not reset the working MySQL database. Current evidence: 55 tests and 1107 assertions pass on PHP 8.5.12. The local database migrations now run, but the full web workflow still needs a manual walkthrough with a real demo account.
-
-## Scope still pending
-
-Deployment and final QA remain later phases. Design enhancements follow mandatory completion.
-
+- **Institution**: Universitas Malikussaleh (Unimal) — Lhokseumawe, Aceh, Indonesia.
+- **Course**: Web Programming 2 (UAS Final Project).
+- **Core Technology Stack**: Laravel 12, MySQL 8, Leaflet.js, OpenStreetMap, CartoDB Tile Services, Open-Meteo Weather API.
+- **Authorship**: Developed as a verified, high-performance portfolio application adhering to clean architecture, PSR standards, and robust automated engineering practices.

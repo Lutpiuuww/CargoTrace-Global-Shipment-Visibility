@@ -1,6 +1,6 @@
 # CargoTrace Design Direction
 
-Status: Planning baseline v1.0  
+Status: Global Operations direction v2.0, updated from the supplied dashboard reference
 Product: CargoTrace Global Shipment Visibility Platform  
 Tagline: See Every Shipment. Act Before Delay.
 
@@ -12,13 +12,13 @@ CargoTrace is a calm, precise operations tool for global logistics. It should fe
 
 The visual language is:
 
-- Clean and light by default.
+- Dark navy operations workspace by default.
 - Professional, calm, and information-rich without feeling crowded.
 - Structured through a clear grid and deliberate whitespace.
 - Global in scope, but human in tone.
 - Focused on real data and explainable status.
 
-The product must not look like a cyberpunk command center, a generic AI dashboard, or a collection of decorative cards.
+The dashboard should resemble the supplied Global Operations reference in composition while keeping every count and marker traceable to its source.
 
 ## Audience and screen jobs
 
@@ -48,13 +48,25 @@ Priority: status, ETA, route, timeline, delay explanation, and customer-safe exc
 
 ## Theme and surface treatment
 
-Light theme is the default. A future dark theme must reuse the semantic tokens rather than introduce unrelated colors.
+Dark navy is the current application default. Existing semantic tokens remain the basis for status meaning.
 
-- Page background: cool off-white.
-- Surfaces: white with a visible, quiet border.
+- Page background: deep navy `#061526`.
+- Surfaces: navy `#0B2137` with a visible blue border.
 - Elevation: subtle shadow only for floating or interactive surfaces.
 - Radius: restrained; use rounded corners to group content, not to decorate every element.
-- Glass, blur, neon glow, heavy gradients, and noisy textures are not part of the default system.
+- Keep map controls and data panels readable; avoid decorative glow that competes with alerts.
+
+## Global Operations dashboard decision
+
+The supplied image sets the layout direction: navigation rail, compact header and search, four KPIs, dominant world map, priority actions, and three lower data panels. Values in the image are visual examples and must never be copied into application data.
+
+- The KPI figures and shipment markers come from CargoTrace records under the signed-in user's access scope.
+- A marker uses the latest tracking event with coordinates, or the origin location when no event has coordinates. Its popup must state which one it is. Neither is described as a live vehicle position.
+- Ports, airports, and warehouses are separate map layers queried from OpenStreetMap within a small visible area. OpenStreetMap coverage is community maintained; a missing marker does not mean a facility does not exist.
+- No vessel, flight, or truck telemetry is shown until a licensed AIS, ADS-B, or fleet GPS feed is connected.
+- Demo shipments may animate plane, ship, and truck symbols on schematic routes. Every moving marker and detail popup must say it is a simulation. Production shipments remain at their last recorded tracking point or origin fallback until telemetry is connected.
+- On external provider failure, keep CargoTrace data visible and show a clear facility-layer error.
+- Preserve text labels with status colors, keyboard focus, responsive layout, and map attribution.
 
 ## Color tokens
 
@@ -66,12 +78,12 @@ Light theme is the default. A future dark theme must reuse the semantic tokens r
 | `status.success` | `#16A34A` | Delivered, resolved, healthy |
 | `status.warning` | `#D97706` | Watch, investigating, medium delay |
 | `status.danger` | `#DC2626` | Critical delay, failed, high severity |
-| `surface.page` | `#F8FAFC` | Application background |
-| `surface.default` | `#FFFFFF` | Cards, tables, panels |
-| `content.primary` | `#1E293B` | Headings and primary values |
-| `content.secondary` | `#475569` | Body text and supporting labels |
-| `content.muted` | `#64748B` | Metadata and secondary context |
-| `border.default` | `#E2E8F0` | Dividers, input borders, table rules |
+| `surface.page` | `#061526` | Application background |
+| `surface.default` | `#0B2137` | Cards, tables, panels |
+| `content.primary` | `#E8F2FB` | Headings and primary values |
+| `content.secondary` | `#B6CADB` | Body text and supporting labels |
+| `content.muted` | `#8BA6BC` | Metadata and secondary context |
+| `border.default` | `#1D3A54` | Dividers, input borders, table rules |
 
 Rules:
 

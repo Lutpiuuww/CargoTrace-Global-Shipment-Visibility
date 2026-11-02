@@ -22,6 +22,7 @@ class WorkspaceController extends Controller
             $query->where('customer_id', $request->user()->id);
         }
         $ids = (clone $query)->select('id');
+        $totalCargoValue = (float) DB::table('shipment_items')->whereIn('shipment_id', $ids)->sum('declared_value');
         return response()->json(['data' => [
             'shipments' => (clone $query)->count(),
             'in_transit' => (clone $query)->where('status', 'IN_TRANSIT')->count(),
@@ -29,6 +30,103 @@ class WorkspaceController extends Controller
             'delayed' => (clone $query)->whereNotNull('eta_at')->whereColumn('eta_at', '>', 'expected_arrival_at')->count(),
             'open_exceptions' => ShipmentException::query()->whereIn('shipment_id', $ids)->where('status', '!=', 'RESOLVED')->count(),
             'unread_notifications' => $request->user()->notifications()->whereNull('read_at')->count(),
+            'total_cargo_value' => $totalCargoValue,
+        ]]);
+    }
+
+    public function operations(Request $request)
+    {
+        $query = Shipment::query();
+        if ($request->user()->role === UserRole::CUSTOMER) {
+            $query->where('customer_id', $request->user()->id);
+        }
+        $shipments = (clone $query)->with([
+            'origin:id,name,latitude,longitude,city,country',
+            'destination:id,name,latitude,longitude,city,country',
+            'carrier:id,name',
+            'items:id,shipment_id,description,quantity,unit,declared_value',
+            'trackingEvents' => fn ($q) => $q->with('location:id,name,latitude,longitude')->orderByDesc('occurred_at')->orderByDesc('id'),
+        ])->orderByDesc('updated_at')->limit(200)->get();
+
+        $counts = (clone $query)->select('status', DB::raw('COUNT(*) as count'))->groupBy('status')->pluck('count', 'status');
+        $ids = (clone $query)->select('id');
+        $exceptions = ShipmentException::query()->whereIn('shipment_id', $ids)->where('status', '!=', 'RESOLVED')
+            ->with('shipment:id,shipment_number')->orderByDesc('detected_at')->limit(8)->get()
+            ->map(fn ($x) => [
+                'id' => $x->id,
+                'shipment_id' => $x->shipment_id,
+                'shipment_number' => $x->shipment?->shipment_number,
+                'type' => $x->type->value,
+                'severity' => $x->severity,
+                'status' => $x->status->value,
+                'description' => $x->description,
+                'detected_at' => $x->detected_at?->toISOString(),
+            ]);
+
+        $carriers = (clone $query)->select('carrier_id', DB::raw('COUNT(*) as total'),
+            DB::raw("SUM(CASE WHEN status = 'DELIVERED' THEN 1 ELSE 0 END) as delivered"),
+            DB::raw("SUM(CASE WHEN status = 'DELIVERED' AND (eta_at IS NULL OR eta_at <= expected_arrival_at) THEN 1 ELSE 0 END) as on_time"))
+            ->groupBy('carrier_id')->with('carrier:id,name')->orderByDesc('total')->limit(8)->get()
+            ->map(fn ($x) => [
+                'name' => $x->carrier?->name,
+                'total' => $x->total,
+                'delivered' => (int) $x->delivered,
+                'on_time' => (int) $x->on_time,
+            ]);
+
+        return response()->json(['data' => [
+            'status_counts' => $counts,
+            'shipments' => $shipments->map(function ($shipment) {
+                $event = $shipment->trackingEvents->first(fn ($x) => ($x->latitude ?? $x->location?->latitude) !== null
+                    && ($x->longitude ?? $x->location?->longitude) !== null);
+
+                $totalDeclaredValue = (float) $shipment->items->sum('declared_value');
+                $firstItem = $shipment->items->first();
+
+                return [
+                    'id' => $shipment->id,
+                    'number' => $shipment->shipment_number,
+                    'status' => $shipment->status->value,
+                    'carrier' => $shipment->carrier?->name,
+                    'cargo_type' => $shipment->cargo_type,
+                    'transport_mode' => $shipment->transport_mode,
+                    'is_demo' => (bool) $shipment->is_demo,
+                    'demo_route_points' => $shipment->is_demo ? $shipment->demo_route_points : null,
+                    'origin' => $shipment->origin?->name,
+                    'destination' => $shipment->destination?->name,
+                    'origin_city' => $shipment->origin?->city,
+                    'destination_city' => $shipment->destination?->city,
+                    'origin_point' => $shipment->origin ? [(float) $shipment->origin->latitude, (float) $shipment->origin->longitude] : null,
+                    'destination_point' => $shipment->destination ? [(float) $shipment->destination->latitude, (float) $shipment->destination->longitude] : null,
+                    'expected_departure_at' => $shipment->expected_departure_at?->toISOString(),
+                    'expected_arrival_at' => $shipment->expected_arrival_at?->toISOString(),
+                    'eta_at' => $shipment->eta_at?->toISOString(),
+                    'weight' => (float) $shipment->weight,
+                    'volume' => (float) $shipment->volume,
+                    'total_declared_value' => $totalDeclaredValue,
+                    'commodity' => $firstItem?->description ?? $shipment->cargo_type,
+                    'item_quantity' => $firstItem?->quantity,
+                    'item_unit' => $firstItem?->unit,
+                    'vehicle_name' => $shipment->vehicle_name,
+                    'vehicle_identifier' => $shipment->vehicle_identifier,
+                    'weather_condition' => $shipment->weather_condition,
+                    'weather_temp_c' => $shipment->weather_temp_c !== null ? (float) $shipment->weather_temp_c : null,
+                    'weather_impact' => $shipment->weather_impact,
+                    'speed_kmh' => $shipment->speed_kmh,
+                    'latitude' => $event?->latitude ?? $event?->location?->latitude ?? $shipment->origin?->latitude,
+                    'longitude' => $event?->longitude ?? $event?->location?->longitude ?? $shipment->origin?->longitude,
+                    'position_source' => $event ? 'tracking_event' : 'origin_fallback',
+                    'position_at' => $event?->occurred_at?->toISOString(),
+                    'is_delayed' => $shipment->eta_at && $shipment->expected_arrival_at && $shipment->eta_at->greaterThan($shipment->expected_arrival_at),
+                ];
+            }),
+            'exceptions' => $exceptions,
+            'carriers' => $carriers,
+            'coverage' => [
+                'returned_shipments' => $shipments->count(),
+                'shipment_limit' => 200,
+                'position_note' => 'Shipment positions are CargoTrace records; origin fallback is not a live position.',
+            ],
         ]]);
     }
 

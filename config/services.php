@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'overpass' => [
+        'url' => env('OVERPASS_URL', 'https://overpass-api.de/api/interpreter'),
+    ],
+
 ];

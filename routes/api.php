@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\LocationController;
 use App\Http\Controllers\Api\DelaySettingsController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\WorkspaceController;
+use App\Http\Controllers\Api\FacilityMapController;
 use App\Http\Controllers\Api\SessionController;
 use App\Http\Controllers\Api\ShipmentController;
 use App\Http\Controllers\Api\ShipmentExceptionController;
@@ -16,6 +17,8 @@ Route::post('/logout', [SessionController::class, 'logout'])->middleware('auth:s
 Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::get('/user', [SessionController::class, 'user']);
     Route::get('/workspace/summary', [WorkspaceController::class, 'summary']);
+    Route::get('/workspace/operations', [WorkspaceController::class, 'operations']);
+    Route::get('/map/facilities', [FacilityMapController::class, 'index'])->middleware('throttle:5,1');
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'read'])->whereNumber('notification');
     Route::apiResource('carriers', CarrierController::class);

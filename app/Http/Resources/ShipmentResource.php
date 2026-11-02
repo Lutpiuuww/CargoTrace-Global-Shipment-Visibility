@@ -19,6 +19,8 @@ class ShipmentResource extends JsonResource
             'destination_location_id' => $this->destination_location_id,
             'status' => $this->status->value,
             'cargo_type' => $this->cargo_type,
+            'transport_mode' => $this->transport_mode,
+            'is_demo' => $this->is_demo,
             'weight' => $this->weight,
             'volume' => $this->volume,
             'expected_departure_at' => $this->expected_departure_at?->toISOString(),

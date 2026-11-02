@@ -20,7 +20,7 @@ class ShipmentService
 {
     private const FIELDS = [
         'shipment_number', 'customer_id', 'carrier_id', 'origin_location_id',
-        'destination_location_id', 'cargo_type', 'weight', 'volume',
+        'destination_location_id', 'cargo_type', 'transport_mode', 'weight', 'volume',
         'expected_departure_at', 'expected_arrival_at', 'eta_at',
     ];
 
@@ -114,6 +114,9 @@ class ShipmentService
             'origin_location_id' => [...$required, 'integer', Rule::exists('locations', 'id')->where('is_active', true)],
             'destination_location_id' => [...$required, 'integer', Rule::exists('locations', 'id')->where('is_active', true)],
             'cargo_type' => [...$required, 'string', 'max:255'],
+            'transport_mode' => ['sometimes', 'nullable', Rule::in(['AIR', 'SEA', 'LAND'])],
+            'is_demo' => ['prohibited'],
+            'demo_route_points' => ['prohibited'],
             'weight' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'max:9999999999.99', 'decimal:0,2'],
             'volume' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'max:9999999999.99', 'decimal:0,2'],
             'expected_departure_at' => [...$required, 'date'],

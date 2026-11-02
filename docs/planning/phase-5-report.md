@@ -25,3 +25,15 @@ The full logged-in workspace was not visually walked through in the live browser
 ## Local data
 
 The working MySQL database has 3 existing users and 1 shipment; migrations are applied. The expanded 30-shipment demo seed has not been run because `SEED_DEMO_PASSWORD` is not configured. Screens use current database data and will appear sparse until the demo scenario is seeded.
+
+## Global Operations redesign addendum
+
+The later supplied dashboard reference updates `DESIGN.md` and the application shell to a dark navy operations layout. The dashboard now has four database-backed KPI panels, a Leaflet world map, a priority list, a status breakdown, a carrier summary, and recent exceptions. Customer visibility remains limited to owned shipments. The map shows up to 200 accessible shipments and labels whether a marker comes from a tracking event or the recorded origin. Other screens use the new dark theme while retaining their existing workflows.
+
+The selectable facility layers query mapped ports, aerodromes, and warehouses through a small OpenStreetMap Overpass viewport. Queries are rate limited and cached for 24 hours. The public provider returned HTTP 406 in this environment during integration checking, so live facility retrieval could not be visually confirmed; the endpoint returns a clear 503 while CargoTrace data stays available. The provider URL is configurable with `OVERPASS_URL`. These locations are facility records, not live AIS, ADS-B, or truck GPS positions. Coverage depends on OpenStreetMap data and the public provider.
+
+Verification after the addendum: **58 tests, 1120 assertions, all passing**; JavaScript syntax and route registration checks passed. A logged-in browser visual walkthrough remains open because the in-app browser automation connection was unavailable during this check.
+
+## Transport demo addendum
+
+An additive migration adds `transport_mode`, `is_demo`, and schematic route points to shipments. The dedicated `DemoTransportSeeder` adds 36 idempotent demo shipments, evenly split across air, sea, and land. The operations map draws plane, ship, and truck symbols that move along those demo paths. Clicking a symbol opens a popup with its number, cargo, carrier, status, ETA, origin, destination, and a simulation notice. Mode filters help inspect crowded areas. Regular shipments remain at their recorded point; the animation does not claim to represent vehicle telemetry. The seed was run against the working MySQL database, leaving the original shipment in place. Verification: **59 tests, 1127 assertions, all passing**.
