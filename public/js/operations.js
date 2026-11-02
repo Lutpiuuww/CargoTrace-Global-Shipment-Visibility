@@ -1,6 +1,6 @@
 let operationsMap = null;
 let currentTileLayer = null;
-let currentTileKey = 'carto_dark';
+let currentTileKey = 'osm_standard';
 let facilityLayer = null;
 let facilityType = null;
 let facilityRequest = 0;
@@ -12,20 +12,20 @@ let activeSearchQuery = '';
 let activeCharts = {};
 
 const tileProviders = {
-    carto_dark: {
-        name: 'Carto Dark (OSM)',
-        url: 'https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png',
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · © <a href="https://carto.com/">CARTO</a>'
-    },
     osm_standard: {
-        name: 'OSM Standar',
+        name: 'OpenStreetMap',
         url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors'
     },
-    carto_light: {
-        name: 'Carto Light (OSM)',
-        url: 'https://{s}.basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}{r}.png',
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · © <a href="https://carto.com/">CARTO</a>'
+    osm_hot: {
+        name: 'OSM Cerah',
+        url: 'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+        attribution: '© OpenStreetMap contributors, Humanitarian OpenStreetMap Team'
+    },
+    esri_gray: {
+        name: 'Kanvas Abu-abu',
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+        attribution: 'Tiles © Esri, DeLorme, NAVTEQ'
     }
 };
 
@@ -39,9 +39,9 @@ const opsStatusNames = {
 
 const opsColors = {
     CREATED: '#64748b',
-    BOOKED: '#3b82f6',
-    PICKED_UP: '#06b6d4',
-    IN_TRANSIT: '#10b981',
+    BOOKED: '#0284c7',
+    PICKED_UP: '#0d9488',
+    IN_TRANSIT: '#059669',
     DELIVERED: '#6366f1'
 };
 
@@ -52,9 +52,9 @@ const modeNames = {
 };
 
 const modeColors = {
-    AIR: '#38bdf8', // sky-400
-    SEA: '#10b981', // emerald-500
-    LAND: '#f59e0b'  // amber-500
+    AIR: '#0284c7',
+    SEA: '#0d9488',
+    LAND: '#d97706'
 };
 
 const vehicleShapes = {
@@ -117,7 +117,7 @@ dashboard = async function () {
             '<div class="dashboard-actions">' +
                 '<button class="button primary live-map-btn" data-view="map">' +
                     '<span class="live-indicator"></span>' +
-                    '<span>🌐 Buka Peta Global Live (36 Armada)</span>' +
+                    '<span>Buka Peta Global Live (36 Armada)</span>' +
                 '</button>' +
             '</div>' +
         '</div>' +
@@ -207,42 +207,42 @@ dashboard = async function () {
                 '</div>' +
                 '<div class="commodities-list">' +
                     '<div class="commodity-row">' +
-                        '<div class="comm-icon">🪨</div>' +
+                        '<div class="comm-category">Tambang</div>' +
                         '<div class="comm-info">' +
                             '<strong>Batu Bara Bituminus & Pupuk PIM</strong>' +
-                            '<small>Pelabuhan Krueng Geukueh (Lhokseumawe) ➔ Rotterdam</small>' +
+                            '<small>Pelabuhan Krueng Geukueh (Lhokseumawe) &rarr; Rotterdam</small>' +
                         '</div>' +
                         '<div class="comm-val">Rp 21,75 Miliar</div>' +
                     '</div>' +
                     '<div class="commodity-row">' +
-                        '<div class="comm-icon">☕</div>' +
+                        '<div class="comm-category">Pertanian</div>' +
                         '<div class="comm-info">' +
                             '<strong>Biji Kopi Arabika Gayo Specialty</strong>' +
-                            '<small>Bandara Malikussaleh (Unimal) ➔ Singapore Changi</small>' +
+                            '<small>Bandara Malikussaleh (Unimal) &rarr; Singapore Changi</small>' +
                         '</div>' +
                         '<div class="comm-val">Rp 3,75 Miliar</div>' +
                     '</div>' +
                     '<div class="commodity-row">' +
-                        '<div class="comm-icon">🌴</div>' +
+                        '<div class="comm-category">Ekspor CPO</div>' +
                         '<div class="comm-info">' +
                             '<strong>Minyak Kelapa Sawit (CPO) Grade Ekspor</strong>' +
-                            '<small>Pelabuhan Belawan (Medan) ➔ Shanghai Yangshan</small>' +
+                            '<small>Pelabuhan Belawan (Medan) &rarr; Shanghai Yangshan</small>' +
                         '</div>' +
                         '<div class="comm-val">Rp 98,40 Miliar</div>' +
                     '</div>' +
                     '<div class="commodity-row">' +
-                        '<div class="comm-icon">⚡</div>' +
+                        '<div class="comm-category">Teknologi</div>' +
                         '<div class="comm-info">' +
                             '<strong>Komponen Semikonduktor & Elektronik</strong>' +
-                            '<small>Bandara Kualanamu (Medan) ➔ Tokyo Haneda</small>' +
+                            '<small>Bandara Kualanamu (Medan) &rarr; Tokyo Haneda</small>' +
                         '</div>' +
                         '<div class="comm-val">Rp 12,80 Miliar</div>' +
                     '</div>' +
                     '<div class="commodity-row">' +
-                        '<div class="comm-icon">🚚</div>' +
+                        '<div class="comm-category">Logistik Darat</div>' +
                         '<div class="comm-info">' +
-                            '<strong>Batu Bara Pasokan PLTU & Kopi Gayo (Darat)</strong>' +
-                            '<small>Hub Logistik Unimal Reuleuet ➔ KIM Mabar Medan</small>' +
+                            '<strong>Batu Bara Pasokan PLTU & Kopi Gayo</strong>' +
+                            '<small>Hub Logistik Unimal Reuleuet &rarr; KIM Mabar Medan</small>' +
                         '</div>' +
                         '<div class="comm-val">Rp 646 Juta</div>' +
                     '</div>' +
@@ -270,19 +270,18 @@ dashboard = async function () {
         '</div>' +
     '</div>';
 
-    // Render Clean Chart.js Visualizations
+    // Render Clean Chart.js Visualizations for Light Mode
     renderDashboardCharts(ops.status_counts, { air: airCount, sea: seaCount, land: landCount }, ops.carriers, ops.exceptions);
 };
 
 function renderDashboardCharts(statusCounts, modes, carriers, exceptions) {
     if (typeof Chart === 'undefined') {
-        // Fallback if Chart.js is offline/loading
         renderFallbackCharts(statusCounts, modes, carriers);
         return;
     }
 
-    Chart.defaults.color = '#94a3b8';
-    Chart.defaults.font.family = 'system-ui, -apple-system, sans-serif';
+    Chart.defaults.color = '#475569';
+    Chart.defaults.font.family = "'Source Sans 3', system-ui, -apple-system, sans-serif";
     Chart.defaults.font.size = 12;
 
     // 1. Status Chart (Doughnut)
@@ -296,9 +295,9 @@ function renderDashboardCharts(statusCounts, modes, carriers, exceptions) {
                 labels: statusKeys.map(k => opsStatusNames[k]),
                 datasets: [{
                     data: dataValues,
-                    backgroundColor: ['#64748b', '#3b82f6', '#06b6d4', '#10b981', '#6366f1'],
+                    backgroundColor: ['#94a3b8', '#0284c7', '#0d9488', '#059669', '#6366f1'],
                     borderWidth: 2,
-                    borderColor: '#0f172a',
+                    borderColor: '#ffffff',
                     hoverOffset: 4
                 }]
             },
@@ -306,7 +305,7 @@ function renderDashboardCharts(statusCounts, modes, carriers, exceptions) {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: { position: 'right', labels: { boxWidth: 12, padding: 12 } }
+                    legend: { position: 'right', labels: { boxWidth: 12, padding: 12, color: '#475569' } }
                 },
                 cutout: '68%'
             }
@@ -319,12 +318,12 @@ function renderDashboardCharts(statusCounts, modes, carriers, exceptions) {
         activeCharts.modes = new Chart(ctxModes, {
             type: 'doughnut',
             data: {
-                labels: ['✈️ Udara (' + modes.air + ')', '🚢 Laut (' + modes.sea + ')', '🚚 Darat (' + modes.land + ')'],
+                labels: ['Kargo Udara (' + modes.air + ')', 'Kargo Laut (' + modes.sea + ')', 'Logistik Darat (' + modes.land + ')'],
                 datasets: [{
                     data: [modes.air, modes.sea, modes.land],
-                    backgroundColor: ['#38bdf8', '#10b981', '#f59e0b'],
+                    backgroundColor: ['#0284c7', '#059669', '#d97706'],
                     borderWidth: 2,
-                    borderColor: '#0f172a',
+                    borderColor: '#ffffff',
                     hoverOffset: 4
                 }]
             },
@@ -332,7 +331,7 @@ function renderDashboardCharts(statusCounts, modes, carriers, exceptions) {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: { position: 'right', labels: { boxWidth: 12, padding: 14 } }
+                    legend: { position: 'right', labels: { boxWidth: 12, padding: 14, color: '#475569' } }
                 },
                 cutout: '68%'
             }
@@ -351,14 +350,14 @@ function renderDashboardCharts(statusCounts, modes, carriers, exceptions) {
                     {
                         label: 'Tepat Waktu',
                         data: topCarriers.map(c => Number(c.on_time || 0)),
-                        backgroundColor: '#10b981',
+                        backgroundColor: '#059669',
                         borderRadius: 4
                     },
                     {
                         label: 'Total Pengiriman',
                         data: topCarriers.map(c => Number(c.total || 0)),
-                        backgroundColor: '#1e293b',
-                        borderColor: '#334155',
+                        backgroundColor: '#e2e8f0',
+                        borderColor: '#cbd5e1',
                         borderWidth: 1,
                         borderRadius: 4
                     }
@@ -369,11 +368,11 @@ function renderDashboardCharts(statusCounts, modes, carriers, exceptions) {
                 responsive: true,
                 maintainAspectRatio: false,
                 scales: {
-                    x: { grid: { color: '#1e293b' } },
-                    y: { grid: { display: false } }
+                    x: { grid: { color: '#f1f5f9' }, ticks: { color: '#64748b' } },
+                    y: { grid: { display: false }, ticks: { color: '#334155' } }
                 },
                 plugins: {
-                    legend: { position: 'bottom', labels: { boxWidth: 12 } }
+                    legend: { position: 'bottom', labels: { boxWidth: 12, color: '#475569' } }
                 }
             }
         });
@@ -396,7 +395,7 @@ function renderDashboardCharts(statusCounts, modes, carriers, exceptions) {
                 datasets: [{
                     label: 'Jumlah Kasus',
                     data: [low, med, high],
-                    backgroundColor: ['#0284c7', '#f59e0b', '#f43f5e'],
+                    backgroundColor: ['#0284c7', '#d97706', '#e11d48'],
                     borderRadius: 5
                 }]
             },
@@ -404,8 +403,8 @@ function renderDashboardCharts(statusCounts, modes, carriers, exceptions) {
                 responsive: true,
                 maintainAspectRatio: false,
                 scales: {
-                    x: { grid: { display: false } },
-                    y: { grid: { color: '#1e293b' }, ticks: { stepSize: 1 } }
+                    x: { grid: { display: false }, ticks: { color: '#475569' } },
+                    y: { grid: { color: '#f1f5f9' }, ticks: { stepSize: 1, color: '#64748b' } }
                 },
                 plugins: {
                     legend: { display: false }
@@ -425,7 +424,7 @@ function renderFallbackCharts(statusCounts, modes, carriers) {
 }
 
 // ==========================================
-// 2. PETA GLOBAL LIVE (MULTI-MODA MAP VIEW)
+// 2. PETA GLOBAL LIVE (CLEAN MAP TOOLBAR & VIEW)
 // ==========================================
 globalMap = async function () {
     destroyActiveCharts();
@@ -442,69 +441,78 @@ globalMap = async function () {
         // Map View Top Header
         '<div class="map-view-header">' +
             '<div>' +
-                '<h1>Peta Navigasi & Live Fleet Tracking</h1>' +
-                '<p>Pelacakan live 36 armada kargo darat, laut, dan udara dengan simulasi cuaca & valuasi kargo.</p>' +
+                '<h1>Peta Navigasi & Pelacakan Armada</h1>' +
+                '<p>Pelacakan 36 armada kargo darat, laut, dan udara secara waktu nyata dengan pengaruh cuaca dan valuasi nominal.</p>' +
             '</div>' +
-            '<div class="map-view-quick-stats">' +
-                '<span class="stat-pill"><i class="mode-dot air"></i> ✈️ ' + airCount + ' Udara</span>' +
-                '<span class="stat-pill"><i class="mode-dot sea"></i> 🚢 ' + seaCount + ' Laut</span>' +
-                '<span class="stat-pill"><i class="mode-dot land"></i> 🚚 ' + landCount + ' Darat</span>' +
-                '<button class="button small-button subtle" data-view="dashboard">← Kembali ke Ringkasan</button>' +
+            '<div class="map-view-actions">' +
+                '<span class="stat-pill"><i class="mode-dot air"></i> Udara: ' + airCount + '</span>' +
+                '<span class="stat-pill"><i class="mode-dot sea"></i> Laut: ' + seaCount + '</span>' +
+                '<span class="stat-pill"><i class="mode-dot land"></i> Darat: ' + landCount + '</span>' +
+                '<button class="button small-button subtle" data-view="dashboard">Kembali ke Ringkasan</button>' +
             '</div>' +
         '</div>' +
 
-        // Full Interactive Map Card
+        // Clean Minimalist Map Toolbar (Placed above the map, outside)
+        '<div class="map-toolbar" role="toolbar" aria-label="Kontrol Peta">' +
+            '<div class="map-toolbar-row primary-controls">' +
+                // Mode Filters (Clean, No Emojis)
+                '<div class="toolbar-group">' +
+                    '<span class="toolbar-label">Moda:</span>' +
+                    '<div class="button-group mode-group" role="group">' +
+                        '<button type="button" class="tool-btn mode-filter active" data-mode="ALL">Semua (' + shipments.length + ')</button>' +
+                        '<button type="button" class="tool-btn mode-filter" data-mode="AIR"><span class="mode-dot air"></span>Udara (' + airCount + ')</button>' +
+                        '<button type="button" class="tool-btn mode-filter" data-mode="SEA"><span class="mode-dot sea"></span>Laut (' + seaCount + ')</button>' +
+                        '<button type="button" class="tool-btn mode-filter" data-mode="LAND"><span class="mode-dot land"></span>Darat (' + landCount + ')</button>' +
+                    '</div>' +
+                '</div>' +
+
+                // Regional Focus Presets (Fixed: uses data-region, not data-view!)
+                '<div class="toolbar-group">' +
+                    '<span class="toolbar-label">Fokus Wilayah:</span>' +
+                    '<div class="button-group region-group">' +
+                        '<button type="button" class="tool-btn quick-view-btn" data-region="aceh">Aceh & Unimal</button>' +
+                        '<button type="button" class="tool-btn quick-view-btn" data-region="sumut">Sumatera Utara</button>' +
+                        '<button type="button" class="tool-btn quick-view-btn" data-region="global">Seluruh Dunia</button>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+
+            '<div class="map-toolbar-row secondary-controls">' +
+                // Free Tile Switchers (No API key needed)
+                '<div class="toolbar-group">' +
+                    '<span class="toolbar-label">Peta:</span>' +
+                    '<div class="button-group tile-group">' +
+                        '<button type="button" class="tool-btn tile-btn ' + (currentTileKey === 'osm_standard' ? 'active' : '') + '" data-tile="osm_standard">OpenStreetMap</button>' +
+                        '<button type="button" class="tool-btn tile-btn ' + (currentTileKey === 'osm_hot' ? 'active' : '') + '" data-tile="osm_hot">OSM Cerah</button>' +
+                        '<button type="button" class="tool-btn tile-btn ' + (currentTileKey === 'esri_gray' ? 'active' : '') + '" data-tile="esri_gray">Kanvas Abu-abu</button>' +
+                    '</div>' +
+                '</div>' +
+
+                // Facility Toggles
+                '<div class="toolbar-group">' +
+                    '<span class="toolbar-label">Fasilitas:</span>' +
+                    '<div class="button-group facility-group">' +
+                        '<button type="button" class="tool-btn layer-toggle active" data-layer="shipments">Armada Bergerak</button>' +
+                        '<button type="button" class="tool-btn layer-toggle" data-layer="ports">Pelabuhan</button>' +
+                        '<button type="button" class="tool-btn layer-toggle" data-layer="airports">Bandara</button>' +
+                        '<button type="button" class="tool-btn layer-toggle" data-layer="land">Depo Kargo</button>' +
+                    '</div>' +
+                '</div>' +
+
+                // Live Search Input Field
+                '<div class="toolbar-group search-group">' +
+                    '<div class="map-search-wrap">' +
+                        '<input type="text" id="map-search-input" class="map-search-field" placeholder="Cari kargo, nomor, lokasi...">' +
+                        '<button type="button" id="map-search-clear" class="map-search-clear" title="Hapus pencarian">×</button>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+        '</div>' +
+
+        // Clean Map Card (100% unobstructed, zero floating cards inside)
         '<div class="ops-map-card">' +
             '<div class="ops-map" id="operations-map" aria-label="Peta operasi global CargoTrace"></div>' +
-
-            // Floating Controls (Top-Left)
-            '<div class="map-overlay" role="region" aria-label="Kontrol Tampilan Peta">' +
-                '<div class="map-controls-group">' +
-                    '<div class="group-title">Provider Peta (Gratis)</div>' +
-                    '<div class="tile-switch-row">' +
-                        '<button class="tile-btn ' + (currentTileKey === 'carto_dark' ? 'active' : '') + '" data-tile="carto_dark">Carto Dark</button>' +
-                        '<button class="tile-btn ' + (currentTileKey === 'osm_standard' ? 'active' : '') + '" data-tile="osm_standard">OSM Standar</button>' +
-                        '<button class="tile-btn ' + (currentTileKey === 'carto_light' ? 'active' : '') + '" data-tile="carto_light">Carto Light</button>' +
-                    '</div>' +
-                '</div>' +
-
-                '<div class="map-controls-group">' +
-                    '<div class="group-title">Filter Moda</div>' +
-                    '<div class="mode-filter-row" role="group">' +
-                        '<button class="mode-filter active" data-mode="ALL">Semua (' + shipments.length + ')</button>' +
-                        '<button class="mode-filter" data-mode="AIR"><span class="mode-dot air"></span>✈️ Udara</button>' +
-                        '<button class="mode-filter" data-mode="SEA"><span class="mode-dot sea"></span>🚢 Laut</button>' +
-                        '<button class="mode-filter" data-mode="LAND"><span class="mode-dot land"></span>🚚 Darat</button>' +
-                    '</div>' +
-                '</div>' +
-
-                '<div class="map-controls-group">' +
-                    '<div class="group-title">Cari Armada / Kargo</div>' +
-                    '<div class="map-search-wrap">' +
-                        '<input type="text" id="map-search-input" class="map-search-field" placeholder="Batu Bara, Unimal, Belawan, LHK...">' +
-                        '<button type="button" id="map-search-clear" class="map-search-clear" title="Hapus">×</button>' +
-                    '</div>' +
-                '</div>' +
-
-                '<div class="map-controls-group">' +
-                    '<div class="group-title">Lapisan Fasilitas (OSM)</div>' +
-                    '<div class="facility-row">' +
-                        '<button class="layer-toggle active" data-layer="shipments">Armada Live</button>' +
-                        '<button class="layer-toggle" data-layer="ports">Pelabuhan</button>' +
-                        '<button class="layer-toggle" data-layer="airports">Bandara</button>' +
-                        '<button class="layer-toggle" data-layer="land">Depo Kargo</button>' +
-                    '</div>' +
-                '</div>' +
-            '</div>' +
-
-            // Top-Right Quick Focus Presets
-            '<div class="map-quick-views">' +
-                '<button class="quick-view-btn" data-view="aceh">📍 Fokus Aceh & Unimal</button>' +
-                '<button class="quick-view-btn" data-view="sumut">📍 Fokus Sumatra Utara</button>' +
-                '<button class="quick-view-btn" data-view="global">🌐 Tampilan Global (Dunia)</button>' +
-            '</div>' +
-
-            '<div class="map-source" id="map-source">Peta Berbasis Data © OpenStreetMap contributors · Live tracking ' + demoCount + ' armada kargo darat, laut & udara secara real-time.</div>' +
+            '<div class="map-source" id="map-source">Basis data OpenStreetMap · Pelacakan ' + demoCount + ' armada kargo darat, laut & udara secara real-time.</div>' +
         '</div>' +
     '</div>';
 
@@ -581,8 +589,8 @@ function shipmentPopup(shipment) {
 
     return '<div class="shipment-popup">' +
         '<div class="popup-header ' + mode.toLowerCase() + '">' +
-            '<span class="popup-badge mode-' + mode.toLowerCase() + '">' + (mode === 'AIR' ? '✈️ ' : mode === 'SEA' ? '🚢 ' : '🚚 ') + e(modeName) + '</span>' +
-            '<span class="popup-status ' + (isDelayed ? 'delay' : 'ontime') + '">' + (isDelayed ? '⚠️ Terlambat' : '✓ Tepat Waktu') + '</span>' +
+            '<span class="popup-badge mode-' + mode.toLowerCase() + '">' + e(modeName) + '</span>' +
+            '<span class="popup-status ' + (isDelayed ? 'delay' : 'ontime') + '">' + (isDelayed ? 'Terlambat' : 'Tepat Waktu') + '</span>' +
         '</div>' +
 
         '<div class="popup-vehicle-title">' +
@@ -592,7 +600,7 @@ function shipmentPopup(shipment) {
 
         '<div class="popup-route">' +
             '<div class="route-point origin"><span>Asal:</span> <strong>' + e(shipment.origin || '—') + '</strong></div>' +
-            '<div class="route-arrow">➔</div>' +
+            '<div class="route-arrow">&rarr;</div>' +
             '<div class="route-point destination"><span>Tujuan:</span> <strong>' + e(shipment.destination || '—') + '</strong></div>' +
         '</div>' +
 
@@ -609,13 +617,13 @@ function shipmentPopup(shipment) {
 
         '<div class="popup-weather-card ' + (isDelayed ? 'weather-alert' : '') + '">' +
             '<div class="weather-header">' +
-                '<span>🌦️ Cuaca di Posisi Rute:</span>' +
+                '<span>Kondisi Cuaca Rute:</span>' +
                 '<strong>' + e(weatherCond) + ' · ' + e(weatherTemp) + '</strong>' +
             '</div>' +
             '<div class="weather-impact-desc">' +
-                '<span>Pengaruh Kecepatan:</span> ' + e(weatherImpact) +
+                '<span>Pengaruh Navigasi:</span> ' + e(weatherImpact) +
             '</div>' +
-            '<div class="speed-indicator">Kecepatan Saat Ini: <strong>' + e(speed) + '</strong></div>' +
+            '<div class="speed-indicator">Kecepatan Tempuh: <strong>' + e(speed) + '</strong></div>' +
         '</div>' +
 
         '<div class="popup-eta-row">' +
@@ -623,7 +631,7 @@ function shipmentPopup(shipment) {
         '</div>' +
 
         '<div class="popup-footer">' +
-            '<button class="button primary small-button w-full" data-open="' + shipment.id + '">Buka Detail Pengiriman di Workspace</button>' +
+            '<button class="button primary small-button w-full" data-open="' + shipment.id + '">Buka Rincian Pengiriman</button>' +
         '</div>' +
     '</div>';
 }
@@ -691,9 +699,9 @@ function initializeOperationsMap(shipments) {
             const routeKey = JSON.stringify(route);
             if (!routesDrawn.has(routeKey)) {
                 const line = L.polyline(route, {
-                    color: modeColors[mode] || '#38bdf8',
+                    color: modeColors[mode] || '#0284c7',
                     weight: mode === 'SEA' ? 2.5 : 2,
-                    opacity: 0.52,
+                    opacity: 0.65,
                     dashArray: mode === 'AIR' ? '6 6' : mode === 'SEA' ? '8 5' : '4 4',
                     interactive: false
                 }).addTo(shipmentLayer);
@@ -727,7 +735,9 @@ function initializeOperationsMap(shipments) {
 
     // Mode Filter Click Event
     document.querySelectorAll('.mode-filter').forEach(button => {
-        button.addEventListener('click', () => {
+        button.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
             activeModeFilter = button.dataset.mode;
             document.querySelectorAll('.mode-filter').forEach(b => b.classList.toggle('active', b === button));
             filterShipmentsOnMap();
@@ -736,7 +746,9 @@ function initializeOperationsMap(shipments) {
 
     // Tile Provider Switcher
     document.querySelectorAll('.tile-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
             const tileKey = btn.dataset.tile;
             document.querySelectorAll('.tile-btn').forEach(b => b.classList.toggle('active', b === btn));
             setTileLayer(tileKey);
@@ -753,22 +765,27 @@ function initializeOperationsMap(shipments) {
         });
     }
     if (searchClear) {
-        searchClear.addEventListener('click', () => {
+        searchClear.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
             if (searchInput) searchInput.value = '';
             activeSearchQuery = '';
             filterShipmentsOnMap();
         });
     }
 
-    // Quick View Buttons (Aceh & Unimal, Sumatra Utara, Global)
+    // Quick View Focus Buttons (Aceh & Unimal, Sumatra Utara, Global)
     document.querySelectorAll('.quick-view-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const view = btn.dataset.view;
-            if (view === 'aceh') {
-                operationsMap.flyTo([5.25, 96.6], 8, { duration: 1.2 });
-            } else if (view === 'sumut') {
-                operationsMap.flyTo([3.55, 98.9], 8.5, { duration: 1.2 });
-            } else if (view === 'global') {
+        btn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const region = btn.dataset.region;
+            document.querySelectorAll('.quick-view-btn').forEach(b => b.classList.toggle('active', b === btn));
+            if (region === 'aceh') {
+                operationsMap.flyTo([5.23, 96.65], 8.5, { duration: 1.2 });
+            } else if (region === 'sumut') {
+                operationsMap.flyTo([3.58, 98.67], 8.5, { duration: 1.2 });
+            } else if (region === 'global') {
                 operationsMap.flyTo([16, 60], 2.5, { duration: 1.5 });
             }
         });
@@ -776,7 +793,9 @@ function initializeOperationsMap(shipments) {
 
     // Facility Layer Toggle
     document.querySelectorAll('.layer-toggle').forEach(button => {
-        button.addEventListener('click', async () => {
+        button.addEventListener('click', async (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
             document.querySelectorAll('.layer-toggle').forEach(item => item.classList.toggle('active', item === button));
             facilityType = button.dataset.layer === 'shipments' ? null : button.dataset.layer;
             facilityRequest++;
@@ -822,15 +841,9 @@ function setTileLayer(key) {
     const config = tileProviders[key];
     currentTileLayer = L.tileLayer(config.url, {
         maxZoom: 19,
-        subdomains: 'abcd',
+        subdomains: key === 'esri_gray' ? '' : 'abc',
         attribution: config.attribution
     }).addTo(operationsMap);
-
-    const mapContainer = document.getElementById('operations-map');
-    if (mapContainer) {
-        mapContainer.classList.toggle('tile-carto-dark', key === 'carto_dark');
-        mapContainer.classList.toggle('tile-osm-std', key === 'osm_standard');
-    }
 }
 
 async function loadFacilities() {
