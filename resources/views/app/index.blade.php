@@ -18,8 +18,8 @@
       <button data-view="map" class="nav-item">Peta global</button>
       <button data-view="exceptions" class="nav-item operational">Pengecualian</button>
       <button data-view="notifications" class="nav-item">Notifikasi <span id="nav-unread"></span></button>
-      <button data-view="carriers" class="nav-item">Pengangkut</button>
-      <button data-view="locations" class="nav-item">Lokasi</button>
+      <button data-view="carriers" class="nav-item operational">Pengangkut</button>
+      <button data-view="locations" class="nav-item operational">Lokasi</button>
       <button data-view="users" class="nav-item administrator">Akun pengguna</button>
       <button data-view="settings" class="nav-item operational">Ambang keterlambatan</button>
       <button data-view="audits" class="nav-item administrator">Riwayat audit</button>
