@@ -1,6 +1,6 @@
 let operationsMap = null;
 let currentTileLayer = null;
-let currentTileKey = 'carto_dark'; // Default sleek dark, with instant toggle to OSM or Carto Positron
+let currentTileKey = 'carto_dark';
 let facilityLayer = null;
 let facilityType = null;
 let facilityRequest = 0;
@@ -9,6 +9,7 @@ let allShipmentEntries = [];
 let allMovingEntries = [];
 let activeModeFilter = 'ALL';
 let activeSearchQuery = '';
+let activeCharts = {};
 
 const tileProviders = {
     carto_dark: {
@@ -37,11 +38,11 @@ const opsStatusNames = {
 };
 
 const opsColors = {
-    CREATED: '#547caa',
-    BOOKED: '#4e92e5',
-    PICKED_UP: '#3eb3cf',
-    IN_TRANSIT: '#22c8ac',
-    DELIVERED: '#70baff'
+    CREATED: '#64748b',
+    BOOKED: '#3b82f6',
+    PICKED_UP: '#06b6d4',
+    IN_TRANSIT: '#10b981',
+    DELIVERED: '#6366f1'
 };
 
 const modeNames = {
@@ -52,7 +53,7 @@ const modeNames = {
 
 const modeColors = {
     AIR: '#38bdf8', // sky-400
-    SEA: '#2dd4bf', // teal-400
+    SEA: '#10b981', // emerald-500
     LAND: '#f59e0b'  // amber-500
 };
 
@@ -61,41 +62,6 @@ const vehicleShapes = {
     SEA: '<path d="M20 21c-1.39 0-2.78-.47-4-1.32-2.44 1.71-5.56 1.71-8 0-1.22.85-2.61 1.32-4 1.32H2v2h2c1.38 0 2.74-.35 4-.99 2.53 1.32 5.47 1.32 8 0 1.26.64 2.62.99 4 .99h2v-2h-2zM3.95 19H4c1.6 0 3.02-.88 4-2 .98 1.12 2.4 2 4 2s3.02-.88 4-2c.98 1.12 2.4 2 4 2h.05l1.89-6.68c.08-.26.06-.54-.06-.78s-.34-.42-.6-.47L20 11V4c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1v2H7V4c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v7.62c-.28.06-.52.24-.65.49-.13.25-.14.54-.04.81L3.95 19zM14 5h4v6h-4V5z"/>',
     LAND: '<path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9 1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>'
 };
-
-function statusVisual(counts) {
-    const total = Object.values(counts).reduce((sum, value) => sum + Number(value), 0);
-    let bars = '', rows = '';
-    for (const key of Object.keys(opsStatusNames)) {
-        const count = Number(counts[key] || 0);
-        const percent = total ? count / total * 100 : 0;
-        bars += '<span style="width:' + percent + '%;background:' + opsColors[key] + '"></span>';
-        rows += '<div><span>' + e(opsStatusNames[key]) + '</span><strong>' + count + ' · ' + Math.round(percent) + '%</strong></div>';
-    }
-    return '<div class="status-bar" aria-label="Distribusi status pengiriman">' + bars + '</div><div class="status-list">' + rows + '</div><p class="source-label">Dihitung otomatis dari seluruh rekaman shipment aktif di database.</p>';
-}
-
-function carrierVisual(carriers) {
-    if (!carriers.length) return alertBox('Belum ada data armada pengangkut', 'Data pengiriman akan otomatis dihitung per armada pengangkut.');
-    return carriers.map(carrier => {
-        const delivered = Number(carrier.delivered);
-        const onTime = Number(carrier.on_time);
-        const rate = delivered ? Math.round(onTime / delivered * 100) : 0;
-        return '<div class="carrier-row"><div><span>' + e(carrier.name || 'Armada') + '</span><strong>' + (delivered ? onTime + ' / ' + delivered + ' tepat waktu' : 'Dalam pelayaran/rute') + '</strong></div><div class="carrier-bar"><i style="width:' + (delivered ? rate : 100) + '%;' + (delivered ? '' : 'background:#22c8ac') + '"></i></div></div>';
-    }).join('') + '<p class="source-label">Metrik performa ketepatan waktu armada logistik global.</p>';
-}
-
-function priorityVisual(items) {
-    if (!items.length) return '<div class="empty" style="margin:14px">Tidak ada gangguan cuaca atau kendala operasional aktif. Semua pengiriman berjalan aman.</div>';
-    return items.map(item => {
-        const typeLabel = item.type.replaceAll('_', ' ');
-        return '<button class="priority-item" data-open="' + item.shipment_id + '">' +
-            '<div><span class="badge ' + e(item.severity) + '">' + e(item.severity) + '</span> <span class="priority-type">' + e(typeLabel) + '</span></div>' +
-            '<strong>' + e(item.shipment_number || 'Shipment') + '</strong>' +
-            '<p class="priority-desc">' + e(item.description || 'Pengecualian terdeteksi.') + '</p>' +
-            '<small>' + e(date(item.detected_at)) + ' · ' + e(item.status) + '</small>' +
-        '</button>';
-    }).join('');
-}
 
 function formatRupiah(value) {
     if (value == null || value === 0) return 'Rp —';
@@ -108,103 +74,438 @@ function formatRupiah(value) {
     return 'Rp ' + Number(value).toLocaleString('id-ID');
 }
 
+function destroyActiveCharts() {
+    for (const key in activeCharts) {
+        if (activeCharts[key] && typeof activeCharts[key].destroy === 'function') {
+            activeCharts[key].destroy();
+        }
+    }
+    activeCharts = {};
+}
+
+// ==========================================
+// 1. DASHBOARD UTAMA (RINGKASAN & ANALITIK)
+// ==========================================
 dashboard = async function () {
+    destroyActiveCharts();
     const [summary, operations] = await Promise.all([api('/workspace/summary'), api('/workspace/operations')]);
     const data = summary.data, ops = operations.data;
-    const shipments = ops.shipments;
-    const demoCount = shipments.filter(item => item.is_demo).length;
+    const shipments = ops.shipments || [];
 
-    // Calculate live modal breakdown
+    const totalShipments = Number(data.shipments || shipments.length || 0);
+    const inTransitCount = Number(data.in_transit || 0);
+    const deliveredCount = Number(data.delivered || 0);
+    const delayedCount = Number(data.delayed || 0);
+    const openExceptionsCount = Number(data.open_exceptions || 0);
+
+    const onTimeRate = totalShipments > 0 ? Math.round(((totalShipments - delayedCount) / totalShipments) * 100) : 100;
+    const totalValuation = shipments.reduce((sum, s) => sum + Number(s.total_declared_value || 0), 0);
+
     const airCount = shipments.filter(s => s.transport_mode === 'AIR').length;
     const seaCount = shipments.filter(s => s.transport_mode === 'SEA').length;
     const landCount = shipments.filter(s => s.transport_mode === 'LAND').length;
-    const totalValuation = shipments.reduce((sum, s) => sum + Number(s.total_declared_value || 0), 0);
 
     document.getElementById('nav-unread').textContent = data.unread_notifications ? '(' + data.unread_notifications + ')' : '';
 
-    content.innerHTML = '<div class="operations-grid">' +
-        '<div class="ops-main">' +
-            '<div class="ops-kpis">' +
-                '<div class="ops-kpi"><small>Total Pengiriman</small><strong>' + money(data.shipments) + '</strong><span class="context">Semua kargo aktif di sistem</span></div>' +
-                '<div class="ops-kpi in-transit"><small>Armada Live Bergerak</small><strong>' + demoCount + ' Unit</strong><span class="context">' + airCount + ' Udara · ' + seaCount + ' Laut · ' + landCount + ' Darat</span></div>' +
-                '<div class="ops-kpi valuation"><small>Total Valuasi Kargo</small><strong>' + formatRupiah(totalValuation || data.total_cargo_value) + '</strong><span class="context">Termasuk Batu Bara, Kopi Gayo & CPO</span></div>' +
-                '<div class="ops-kpi ' + (data.delayed ? 'alert' : '') + '"><small>Keterlambatan & Exception</small><strong>' + money(data.delayed) + ' Delays</strong><span class="context">' + data.open_exceptions + ' Anomali Cuaca/Rute</span></div>' +
+    content.innerHTML = '<div class="dashboard-wrap">' +
+        // Top Clean Header
+        '<div class="dashboard-header">' +
+            '<div>' +
+                '<h1>Ringkasan Operasional Logistik</h1>' +
+                '<p class="dashboard-subtitle">Monitoring analitik, performa armada logistik, dan pemantauan risiko rantai pasok global.</p>' +
             '</div>' +
-
-            '<section class="ops-map-card">' +
-                '<div class="ops-map" id="operations-map" aria-label="Peta operasi global CargoTrace"></div>' +
-
-                // Sleek Top-Left Layer & Tile Controls
-                '<div class="map-overlay" role="region" aria-label="Kontrol Tampilan Peta">' +
-                    '<div class="map-controls-group">' +
-                        '<div class="group-title">Provider Peta (Gratis)</div>' +
-                        '<div class="tile-switch-row">' +
-                            '<button class="tile-btn ' + (currentTileKey === 'carto_dark' ? 'active' : '') + '" data-tile="carto_dark" title="Peta Dark Modern untuk Ruang Operasi">Carto Dark</button>' +
-                            '<button class="tile-btn ' + (currentTileKey === 'osm_standard' ? 'active' : '') + '" data-tile="osm_standard" title="OpenStreetMap Standar Resmi">OSM Standar</button>' +
-                            '<button class="tile-btn ' + (currentTileKey === 'carto_light' ? 'active' : '') + '" data-tile="carto_light" title="Peta Terang Beresolusi Bersih">Carto Light</button>' +
-                        '</div>' +
-                    '</div>' +
-
-                    '<div class="map-controls-group">' +
-                        '<div class="group-title">Filter Moda Transportasi</div>' +
-                        '<div class="mode-filter-row" role="group">' +
-                            '<button class="mode-filter active" data-mode="ALL">Semua (' + shipments.length + ')</button>' +
-                            '<button class="mode-filter" data-mode="AIR"><span class="mode-dot air"></span>✈️ Udara (' + airCount + ')</button>' +
-                            '<button class="mode-filter" data-mode="SEA"><span class="mode-dot sea"></span>🚢 Laut (' + seaCount + ')</button>' +
-                            '<button class="mode-filter" data-mode="LAND"><span class="mode-dot land"></span>🚚 Darat (' + landCount + ')</button>' +
-                        '</div>' +
-                    '</div>' +
-
-                    '<div class="map-controls-group">' +
-                        '<div class="group-title">Pencarian Cepat Armada / Kargo</div>' +
-                        '<div class="map-search-wrap">' +
-                            '<input type="text" id="map-search-input" class="map-search-field" placeholder="Cari: Batu Bara, Unimal, Belawan, LHK...">' +
-                            '<button type="button" id="map-search-clear" class="map-search-clear" title="Hapus pencarian">×</button>' +
-                        '</div>' +
-                    '</div>' +
-
-                    '<div class="map-controls-group">' +
-                        '<div class="group-title">Fasilitas Infrastruktur (OSM)</div>' +
-                        '<div class="facility-row">' +
-                            '<button class="layer-toggle active" data-layer="shipments">Armada CargoTrace</button>' +
-                            '<button class="layer-toggle" data-layer="ports">Pelabuhan</button>' +
-                            '<button class="layer-toggle" data-layer="airports">Bandara</button>' +
-                            '<button class="layer-toggle" data-layer="land">Depo Kargo</button>' +
-                        '</div>' +
-                    '</div>' +
-                '</div>' +
-
-                // Quick regional focus pill buttons (Aceh, Sumatra Utara, Global)
-                '<div class="map-quick-views">' +
-                    '<button class="quick-view-btn" data-view="aceh" title="Fokus ke Area Unimal, Lhokseumawe, Krueng Geukueh & Banda Aceh">📍 Fokus Aceh & Unimal</button>' +
-                    '<button class="quick-view-btn" data-view="sumut" title="Fokus ke Kawasan Medan, Belawan, Kualanamu & Kuala Tanjung">📍 Fokus Sumatra Utara</button>' +
-                    '<button class="quick-view-btn" data-view="global" title="Tampilan Peta Seluruh Dunia">🌐 Tampilan Global (Dunia)</button>' +
-                '</div>' +
-
-                '<div class="map-source" id="map-source">Peta Berbasis Data © OpenStreetMap contributors · Live tracking ' + demoCount + ' armada kargo darat, laut & udara secara real-time.</div>' +
-            '</section>' +
+            '<div class="dashboard-actions">' +
+                '<button class="button primary live-map-btn" data-view="map">' +
+                    '<span class="live-indicator"></span>' +
+                    '<span>🌐 Buka Peta Global Live (36 Armada)</span>' +
+                '</button>' +
+            '</div>' +
         '</div>' +
 
-        '<aside class="ops-aside">' +
-            '<div class="ops-aside-head">' +
-                '<h2>Perlu Perhatian & Cuaca</h2>' +
-                '<span class="badge ' + (ops.exceptions.length ? 'HIGH' : 'DELIVERED') + '">' + ops.exceptions.length + ' Pengecualian</span>' +
+        // 5 Executive Minimalist KPI Cards
+        '<div class="dashboard-kpis">' +
+            '<div class="kpi-card">' +
+                '<div class="kpi-label">Total Pengiriman</div>' +
+                '<div class="kpi-value">' + money(totalShipments) + '</div>' +
+                '<div class="kpi-context">Kargo aktif terdata di sistem</div>' +
             '</div>' +
-            '<div class="priority-list-scroll">' + priorityVisual(ops.exceptions) + '</div>' +
-        '</aside>' +
-    '</div>' +
+            '<div class="kpi-card highlight-transit">' +
+                '<div class="kpi-label">Dalam Perjalanan</div>' +
+                '<div class="kpi-value">' + money(inTransitCount) + '</div>' +
+                '<div class="kpi-context">' + airCount + ' Udara · ' + seaCount + ' Laut · ' + landCount + ' Darat</div>' +
+            '</div>' +
+            '<div class="kpi-card highlight-ontime">' +
+                '<div class="kpi-label">Ketepatan Waktu</div>' +
+                '<div class="kpi-value">' + onTimeRate + '%</div>' +
+                '<div class="kpi-context">' + (totalShipments - delayedCount) + ' armada on-schedule</div>' +
+            '</div>' +
+            '<div class="kpi-card highlight-val">' +
+                '<div class="kpi-label">Total Valuasi Kargo</div>' +
+                '<div class="kpi-value">' + formatRupiah(totalValuation || data.total_cargo_value) + '</div>' +
+                '<div class="kpi-context">Batu bara, kopi Gayo, CPO, pupuk PIM</div>' +
+            '</div>' +
+            '<div class="kpi-card ' + (delayedCount > 0 ? 'highlight-alert' : '') + '">' +
+                '<div class="kpi-label">Kendala Cuaca / Delay</div>' +
+                '<div class="kpi-value">' + money(delayedCount) + ' Delays</div>' +
+                '<div class="kpi-context">' + openExceptionsCount + ' anomali investigasi</div>' +
+            '</div>' +
+        '</div>' +
 
-    '<div class="ops-bottom">' +
-        '<section class="panel"><h2>Distribusi Status Pengiriman</h2>' + statusVisual(ops.status_counts) + '</section>' +
-        '<section class="panel"><h2>Performa Armada & Carrier</h2>' + carrierVisual(ops.carriers) + '</section>' +
-        '<section class="panel">' +
-            '<div class="panel-head"><h2>Pengecualian & Hambatan Cuaca</h2><button class="button small-button" data-view="exceptions">Lihat Semua</button></div>' +
-            table(['Pengiriman', 'Kendala / Cuaca', 'Tingkat'], ops.exceptions.slice(0, 5).map(item => row([
-                '<button class="button subtle mono" data-open="' + item.shipment_id + '">' + e(item.shipment_number || '—') + '</button>',
-                e(item.type.replaceAll('_', ' ')),
-                badge(item.severity)
-            ]))) +
-        '</section>' +
+        // 2x2 Grid of Elegant Analytical Charts
+        '<div class="analytics-grid">' +
+            // Chart 1: Status Distribution
+            '<div class="chart-panel">' +
+                '<div class="chart-panel-head">' +
+                    '<h2>Distribusi Status Pengiriman</h2>' +
+                    '<span class="chart-tag">Siklus Hidup Kargo</span>' +
+                '</div>' +
+                '<div class="chart-container">' +
+                    '<canvas id="chart-status"></canvas>' +
+                '</div>' +
+            '</div>' +
+
+            // Chart 2: Mode Share
+            '<div class="chart-panel">' +
+                '<div class="chart-panel-head">' +
+                    '<h2>Sebaran Moda Transportasi</h2>' +
+                    '<span class="chart-tag">Multi-Moda Global</span>' +
+                '</div>' +
+                '<div class="chart-container">' +
+                    '<canvas id="chart-modes"></canvas>' +
+                '</div>' +
+            '</div>' +
+
+            // Chart 3: Carrier Performance
+            '<div class="chart-panel">' +
+                '<div class="chart-panel-head">' +
+                    '<h2>Performa Ketepatan Waktu Armada</h2>' +
+                    '<span class="chart-tag">Efisiensi Carrier</span>' +
+                '</div>' +
+                '<div class="chart-container">' +
+                    '<canvas id="chart-carriers"></canvas>' +
+                '</div>' +
+            '</div>' +
+
+            // Chart 4: Weather & Delay Severity Risk
+            '<div class="chart-panel">' +
+                '<div class="chart-panel-head">' +
+                    '<h2>Tingkat Risiko Delay & Cuaca</h2>' +
+                    '<span class="chart-tag">Pemantauan Anomali</span>' +
+                '</div>' +
+                '<div class="chart-container">' +
+                    '<canvas id="chart-delays"></canvas>' +
+                '</div>' +
+            '</div>' +
+        '</div>' +
+
+        // Bottom Overview: Key Commodities & Recent Exceptions
+        '<div class="dashboard-bottom">' +
+            '<div class="summary-card">' +
+                '<div class="summary-card-head">' +
+                    '<h2>Komoditas Kargo Unggulan (Aceh, Sumut & Global)</h2>' +
+                    '<button class="button small-button subtle" data-view="shipments">Lihat Kargo</button>' +
+                '</div>' +
+                '<div class="commodities-list">' +
+                    '<div class="commodity-row">' +
+                        '<div class="comm-icon">🪨</div>' +
+                        '<div class="comm-info">' +
+                            '<strong>Batu Bara Bituminus & Pupuk PIM</strong>' +
+                            '<small>Pelabuhan Krueng Geukueh (Lhokseumawe) ➔ Rotterdam</small>' +
+                        '</div>' +
+                        '<div class="comm-val">Rp 21,75 Miliar</div>' +
+                    '</div>' +
+                    '<div class="commodity-row">' +
+                        '<div class="comm-icon">☕</div>' +
+                        '<div class="comm-info">' +
+                            '<strong>Biji Kopi Arabika Gayo Specialty</strong>' +
+                            '<small>Bandara Malikussaleh (Unimal) ➔ Singapore Changi</small>' +
+                        '</div>' +
+                        '<div class="comm-val">Rp 3,75 Miliar</div>' +
+                    '</div>' +
+                    '<div class="commodity-row">' +
+                        '<div class="comm-icon">🌴</div>' +
+                        '<div class="comm-info">' +
+                            '<strong>Minyak Kelapa Sawit (CPO) Grade Ekspor</strong>' +
+                            '<small>Pelabuhan Belawan (Medan) ➔ Shanghai Yangshan</small>' +
+                        '</div>' +
+                        '<div class="comm-val">Rp 98,40 Miliar</div>' +
+                    '</div>' +
+                    '<div class="commodity-row">' +
+                        '<div class="comm-icon">⚡</div>' +
+                        '<div class="comm-info">' +
+                            '<strong>Komponen Semikonduktor & Elektronik</strong>' +
+                            '<small>Bandara Kualanamu (Medan) ➔ Tokyo Haneda</small>' +
+                        '</div>' +
+                        '<div class="comm-val">Rp 12,80 Miliar</div>' +
+                    '</div>' +
+                    '<div class="commodity-row">' +
+                        '<div class="comm-icon">🚚</div>' +
+                        '<div class="comm-info">' +
+                            '<strong>Batu Bara Pasokan PLTU & Kopi Gayo (Darat)</strong>' +
+                            '<small>Hub Logistik Unimal Reuleuet ➔ KIM Mabar Medan</small>' +
+                        '</div>' +
+                        '<div class="comm-val">Rp 646 Juta</div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+
+            '<div class="summary-card">' +
+                '<div class="summary-card-head">' +
+                    '<h2>Pengecualian & Hambatan Cuaca Terkini</h2>' +
+                    '<button class="button small-button subtle" data-view="exceptions">Buka Semua (' + ops.exceptions.length + ')</button>' +
+                '</div>' +
+                '<div class="exceptions-mini-list">' +
+                    (ops.exceptions.length ? ops.exceptions.slice(0, 5).map(item => {
+                        return '<div class="exc-row">' +
+                            '<div class="exc-head">' +
+                                '<button class="button subtle mono mini" data-open="' + item.shipment_id + '">' + e(item.shipment_number || 'CT-DEMO') + '</button>' +
+                                '<span class="badge ' + e(item.severity) + '">' + e(item.severity) + '</span>' +
+                            '</div>' +
+                            '<div class="exc-body">' + e(item.description || item.type.replaceAll('_', ' ')) + '</div>' +
+                            '<div class="exc-time">' + e(date(item.detected_at)) + ' · ' + e(item.status) + '</div>' +
+                        '</div>';
+                    }).join('') : '<div class="empty-mini">Semua jalur pengiriman kondusif tanpa kendala cuaca.</div>') +
+                '</div>' +
+            '</div>' +
+        '</div>' +
+    '</div>';
+
+    // Render Clean Chart.js Visualizations
+    renderDashboardCharts(ops.status_counts, { air: airCount, sea: seaCount, land: landCount }, ops.carriers, ops.exceptions);
+};
+
+function renderDashboardCharts(statusCounts, modes, carriers, exceptions) {
+    if (typeof Chart === 'undefined') {
+        // Fallback if Chart.js is offline/loading
+        renderFallbackCharts(statusCounts, modes, carriers);
+        return;
+    }
+
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.font.family = 'system-ui, -apple-system, sans-serif';
+    Chart.defaults.font.size = 12;
+
+    // 1. Status Chart (Doughnut)
+    const ctxStatus = document.getElementById('chart-status');
+    if (ctxStatus) {
+        const statusKeys = Object.keys(opsStatusNames);
+        const dataValues = statusKeys.map(k => Number(statusCounts[k] || 0));
+        activeCharts.status = new Chart(ctxStatus, {
+            type: 'doughnut',
+            data: {
+                labels: statusKeys.map(k => opsStatusNames[k]),
+                datasets: [{
+                    data: dataValues,
+                    backgroundColor: ['#64748b', '#3b82f6', '#06b6d4', '#10b981', '#6366f1'],
+                    borderWidth: 2,
+                    borderColor: '#0f172a',
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { boxWidth: 12, padding: 12 } }
+                },
+                cutout: '68%'
+            }
+        });
+    }
+
+    // 2. Modes Chart (Doughnut)
+    const ctxModes = document.getElementById('chart-modes');
+    if (ctxModes) {
+        activeCharts.modes = new Chart(ctxModes, {
+            type: 'doughnut',
+            data: {
+                labels: ['✈️ Udara (' + modes.air + ')', '🚢 Laut (' + modes.sea + ')', '🚚 Darat (' + modes.land + ')'],
+                datasets: [{
+                    data: [modes.air, modes.sea, modes.land],
+                    backgroundColor: ['#38bdf8', '#10b981', '#f59e0b'],
+                    borderWidth: 2,
+                    borderColor: '#0f172a',
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { boxWidth: 12, padding: 14 } }
+                },
+                cutout: '68%'
+            }
+        });
+    }
+
+    // 3. Carrier Chart (Horizontal Bar)
+    const ctxCarriers = document.getElementById('chart-carriers');
+    if (ctxCarriers) {
+        const topCarriers = carriers.slice(0, 4);
+        activeCharts.carriers = new Chart(ctxCarriers, {
+            type: 'bar',
+            data: {
+                labels: topCarriers.map(c => (c.name || 'Armada').replace('CargoTrace Global ', '').replace('CargoTrace ', '')),
+                datasets: [
+                    {
+                        label: 'Tepat Waktu',
+                        data: topCarriers.map(c => Number(c.on_time || 0)),
+                        backgroundColor: '#10b981',
+                        borderRadius: 4
+                    },
+                    {
+                        label: 'Total Pengiriman',
+                        data: topCarriers.map(c => Number(c.total || 0)),
+                        backgroundColor: '#1e293b',
+                        borderColor: '#334155',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { color: '#1e293b' } },
+                    y: { grid: { display: false } }
+                },
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 12 } }
+                }
+            }
+        });
+    }
+
+    // 4. Delay Severity & Weather Chart (Bar)
+    const ctxDelays = document.getElementById('chart-delays');
+    if (ctxDelays) {
+        let low = 0, med = 0, high = 0;
+        exceptions.forEach(ex => {
+            if (ex.severity === 'LOW') low++;
+            else if (ex.severity === 'MEDIUM') med++;
+            else if (ex.severity === 'HIGH') high++;
+        });
+
+        activeCharts.delays = new Chart(ctxDelays, {
+            type: 'bar',
+            data: {
+                labels: ['Ringan (LOW 0-6j)', 'Sedang (MED 6-24j)', 'Tinggi (HIGH >24j)'],
+                datasets: [{
+                    label: 'Jumlah Kasus',
+                    data: [low, med, high],
+                    backgroundColor: ['#0284c7', '#f59e0b', '#f43f5e'],
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { grid: { color: '#1e293b' }, ticks: { stepSize: 1 } }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    }
+}
+
+function renderFallbackCharts(statusCounts, modes, carriers) {
+    const el = document.getElementById('chart-status');
+    if (el && el.parentElement) {
+        el.parentElement.innerHTML = '<div class="fallback-chart">' +
+            Object.keys(opsStatusNames).map(k => '<div><span>' + opsStatusNames[k] + '</span><strong>' + (statusCounts[k] || 0) + '</strong></div>').join('') +
+        '</div>';
+    }
+}
+
+// ==========================================
+// 2. PETA GLOBAL LIVE (MULTI-MODA MAP VIEW)
+// ==========================================
+globalMap = async function () {
+    destroyActiveCharts();
+    const operations = await api('/workspace/operations');
+    const ops = operations.data;
+    const shipments = ops.shipments || [];
+    const demoCount = shipments.filter(item => item.is_demo).length;
+
+    const airCount = shipments.filter(s => s.transport_mode === 'AIR').length;
+    const seaCount = shipments.filter(s => s.transport_mode === 'SEA').length;
+    const landCount = shipments.filter(s => s.transport_mode === 'LAND').length;
+
+    content.innerHTML = '<div class="map-view-layout">' +
+        // Map View Top Header
+        '<div class="map-view-header">' +
+            '<div>' +
+                '<h1>Peta Navigasi & Live Fleet Tracking</h1>' +
+                '<p>Pelacakan live 36 armada kargo darat, laut, dan udara dengan simulasi cuaca & valuasi kargo.</p>' +
+            '</div>' +
+            '<div class="map-view-quick-stats">' +
+                '<span class="stat-pill"><i class="mode-dot air"></i> ✈️ ' + airCount + ' Udara</span>' +
+                '<span class="stat-pill"><i class="mode-dot sea"></i> 🚢 ' + seaCount + ' Laut</span>' +
+                '<span class="stat-pill"><i class="mode-dot land"></i> 🚚 ' + landCount + ' Darat</span>' +
+                '<button class="button small-button subtle" data-view="dashboard">← Kembali ke Ringkasan</button>' +
+            '</div>' +
+        '</div>' +
+
+        // Full Interactive Map Card
+        '<div class="ops-map-card">' +
+            '<div class="ops-map" id="operations-map" aria-label="Peta operasi global CargoTrace"></div>' +
+
+            // Floating Controls (Top-Left)
+            '<div class="map-overlay" role="region" aria-label="Kontrol Tampilan Peta">' +
+                '<div class="map-controls-group">' +
+                    '<div class="group-title">Provider Peta (Gratis)</div>' +
+                    '<div class="tile-switch-row">' +
+                        '<button class="tile-btn ' + (currentTileKey === 'carto_dark' ? 'active' : '') + '" data-tile="carto_dark">Carto Dark</button>' +
+                        '<button class="tile-btn ' + (currentTileKey === 'osm_standard' ? 'active' : '') + '" data-tile="osm_standard">OSM Standar</button>' +
+                        '<button class="tile-btn ' + (currentTileKey === 'carto_light' ? 'active' : '') + '" data-tile="carto_light">Carto Light</button>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div class="map-controls-group">' +
+                    '<div class="group-title">Filter Moda</div>' +
+                    '<div class="mode-filter-row" role="group">' +
+                        '<button class="mode-filter active" data-mode="ALL">Semua (' + shipments.length + ')</button>' +
+                        '<button class="mode-filter" data-mode="AIR"><span class="mode-dot air"></span>✈️ Udara</button>' +
+                        '<button class="mode-filter" data-mode="SEA"><span class="mode-dot sea"></span>🚢 Laut</button>' +
+                        '<button class="mode-filter" data-mode="LAND"><span class="mode-dot land"></span>🚚 Darat</button>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div class="map-controls-group">' +
+                    '<div class="group-title">Cari Armada / Kargo</div>' +
+                    '<div class="map-search-wrap">' +
+                        '<input type="text" id="map-search-input" class="map-search-field" placeholder="Batu Bara, Unimal, Belawan, LHK...">' +
+                        '<button type="button" id="map-search-clear" class="map-search-clear" title="Hapus">×</button>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div class="map-controls-group">' +
+                    '<div class="group-title">Lapisan Fasilitas (OSM)</div>' +
+                    '<div class="facility-row">' +
+                        '<button class="layer-toggle active" data-layer="shipments">Armada Live</button>' +
+                        '<button class="layer-toggle" data-layer="ports">Pelabuhan</button>' +
+                        '<button class="layer-toggle" data-layer="airports">Bandara</button>' +
+                        '<button class="layer-toggle" data-layer="land">Depo Kargo</button>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+
+            // Top-Right Quick Focus Presets
+            '<div class="map-quick-views">' +
+                '<button class="quick-view-btn" data-view="aceh">📍 Fokus Aceh & Unimal</button>' +
+                '<button class="quick-view-btn" data-view="sumut">📍 Fokus Sumatra Utara</button>' +
+                '<button class="quick-view-btn" data-view="global">🌐 Tampilan Global (Dunia)</button>' +
+            '</div>' +
+
+            '<div class="map-source" id="map-source">Peta Berbasis Data © OpenStreetMap contributors · Live tracking ' + demoCount + ' armada kargo darat, laut & udara secara real-time.</div>' +
+        '</div>' +
     '</div>';
 
     initializeOperationsMap(shipments);
@@ -252,7 +553,6 @@ function positionOnRouteWithHeading(points, progress) {
             const lat = p1[0] + (p2[0] - p1[0]) * share;
             const lng = p1[1] + (p2[1] - p1[1]) * share;
 
-            // Calculate bearing/heading in degrees
             const y = Math.sin((p2[1] - p1[1]) * Math.PI / 180) * Math.cos(p2[0] * Math.PI / 180);
             const x = Math.cos(p1[0] * Math.PI / 180) * Math.sin(p2[0] * Math.PI / 180) -
                       Math.sin(p1[0] * Math.PI / 180) * Math.cos(p2[0] * Math.PI / 180) * Math.cos((p2[1] - p1[1]) * Math.PI / 180);
@@ -275,10 +575,9 @@ function shipmentPopup(shipment) {
     const weightText = shipment.weight ? Number(shipment.weight).toLocaleString('id-ID') + ' Ton' : '—';
     const speed = shipment.speed_kmh ? shipment.speed_kmh + ' km/jam' : (mode === 'AIR' ? '820 km/jam' : mode === 'SEA' ? '24 km/jam' : '60 km/jam');
 
-    // Weather impact section
     const weatherCond = shipment.weather_condition || 'Cerah Berawan (Kondusif)';
     const weatherTemp = shipment.weather_temp_c != null ? shipment.weather_temp_c + '°C' : '28°C';
-    const weatherImpact = shipment.weather_impact || 'Kondisi cuaca mendukung pelayaran/perjalanan. Kecepatan maksimal, tidak ada deviasi rute.';
+    const weatherImpact = shipment.weather_impact || 'Kondisi cuaca mendukung perjalanan. Kecepatan optimal.';
 
     return '<div class="shipment-popup">' +
         '<div class="popup-header ' + mode.toLowerCase() + '">' +
@@ -337,12 +636,14 @@ function initializeOperationsMap(shipments) {
     allShipmentEntries = [];
     allMovingEntries = [];
 
+    const mapElement = document.getElementById('operations-map');
+    if (!mapElement) return;
+
     if (typeof L === 'undefined') {
-        document.getElementById('operations-map').innerHTML = alertBox('Peta Belum Termuat', 'Periksa koneksi internet untuk memuat Leaflet dan OpenStreetMap.');
+        mapElement.innerHTML = alertBox('Peta Belum Termuat', 'Periksa koneksi internet untuk memuat Leaflet dan OpenStreetMap.');
         return;
     }
 
-    // Default view centered around Aceh, North Sumatra & Malacca Strait gateway [4.5, 98.0] at zoom level 6
     operationsMap = L.map('operations-map', {
         worldCopyJump: true,
         zoomControl: false,
@@ -350,8 +651,6 @@ function initializeOperationsMap(shipments) {
     }).setView([4.8, 98.2], 5);
 
     L.control.zoom({ position: 'bottomleft' }).addTo(operationsMap);
-
-    // Initial tile layer setup (Carto Dark or OSM)
     setTileLayer(currentTileKey);
 
     facilityLayer = L.layerGroup().addTo(operationsMap);
@@ -466,13 +765,10 @@ function initializeOperationsMap(shipments) {
         btn.addEventListener('click', () => {
             const view = btn.dataset.view;
             if (view === 'aceh') {
-                // Focus on Lhokseumawe (Unimal) & Banda Aceh
                 operationsMap.flyTo([5.25, 96.6], 8, { duration: 1.2 });
             } else if (view === 'sumut') {
-                // Focus on Medan, Belawan, Kualanamu, Kuala Tanjung
                 operationsMap.flyTo([3.55, 98.9], 8.5, { duration: 1.2 });
             } else if (view === 'global') {
-                // Worldwide global view
                 operationsMap.flyTo([16, 60], 2.5, { duration: 1.5 });
             }
         });
@@ -490,7 +786,8 @@ function initializeOperationsMap(shipments) {
                 await loadFacilities();
             } else {
                 shipmentLayer.addTo(operationsMap);
-                document.getElementById('map-source').textContent = 'Peta © OpenStreetMap contributors · Live tracking ' + demoCount + ' armada kargo darat, laut & udara secara real-time.';
+                const el = document.getElementById('map-source');
+                if (el) el.textContent = 'Peta © OpenStreetMap contributors · Live tracking ' + allMovingEntries.length + ' armada kargo darat, laut & udara secara real-time.';
             }
         });
     });
@@ -529,7 +826,6 @@ function setTileLayer(key) {
         attribution: config.attribution
     }).addTo(operationsMap);
 
-    // Apply or remove dark filter class based on selected tile
     const mapContainer = document.getElementById('operations-map');
     if (mapContainer) {
         mapContainer.classList.toggle('tile-carto-dark', key === 'carto_dark');
@@ -541,18 +837,18 @@ async function loadFacilities() {
     if (!operationsMap || !facilityType) return;
     const source = document.getElementById('map-source');
     if (operationsMap.getZoom() < 8) {
-        source.textContent = 'Perbesar peta ke level 8 untuk memuat fasilitas pelabuhan/bandara nyata dari OpenStreetMap.';
+        if (source) source.textContent = 'Perbesar peta ke level 8 untuk memuat fasilitas pelabuhan/bandara nyata dari OpenStreetMap.';
         facilityLayer.clearLayers();
         return;
     }
     const bounds = operationsMap.getBounds();
     if (bounds.getNorth() - bounds.getSouth() > 3 || bounds.getEast() - bounds.getWest() > 4) {
-        source.textContent = 'Perbesar lagi sampai area lebih spesifik (< 3° × 4°).';
+        if (source) source.textContent = 'Perbesar lagi sampai area lebih spesifik (< 3° × 4°).';
         facilityLayer.clearLayers();
         return;
     }
     const type = facilityType, request = ++facilityRequest;
-    source.textContent = 'Memuat fasilitas ' + ({ports: 'pelabuhan', airports: 'bandara', land: 'gudang kargo'}[type]) + ' dari OpenStreetMap Overpass…';
+    if (source) source.textContent = 'Memuat fasilitas ' + ({ports: 'pelabuhan', airports: 'bandara', land: 'gudang kargo'}[type]) + ' dari OpenStreetMap Overpass…';
     const query = new URLSearchParams({
         type,
         south: bounds.getSouth().toFixed(4),
@@ -571,13 +867,11 @@ async function loadFacilities() {
             .bindPopup('<strong>' + e(item.name || 'Fasilitas') + '</strong><br>' + e(item.id) + '<br>Sumber: OpenStreetMap')
             .addTo(facilityLayer);
         }
-        source.textContent = result.data.length + ' fasilitas teridentifikasi · OpenStreetMap / Overpass.';
+        if (source) source.textContent = result.data.length + ' fasilitas teridentifikasi · OpenStreetMap / Overpass.';
     } catch (error) {
-        if (request === facilityRequest) source.textContent = 'Data fasilitas OpenStreetMap sementara belum tersedia: ' + error.message;
+        if (request === facilityRequest && source) source.textContent = 'Data fasilitas OpenStreetMap sementara belum tersedia: ' + error.message;
     }
 }
-
-globalMap = async function () { await dashboard(); };
 
 document.getElementById('global-search').addEventListener('submit', event => {
     event.preventDefault();
