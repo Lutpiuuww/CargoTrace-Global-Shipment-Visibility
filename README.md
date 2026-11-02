@@ -7,30 +7,31 @@
 ![OpenStreetMap](https://img.shields.io/badge/Map-OpenStreetMap-7EBC6F?style=for-the-badge&logo=openstreetmap)
 ![PHPUnit](https://img.shields.io/badge/Tests-59%20Passed%20%7C%201127%20Assertions-success?style=for-the-badge)
 
-CargoTrace is an enterprise-grade global shipment tracking platform built with **Laravel 12**, **MySQL 8**, **Vanilla JavaScript**, and **Leaflet.js + OpenStreetMap**. Developed as a capstone portfolio project for the Web Programming 2 final evaluation (UAS), CargoTrace provides real-time visibility across **Air (✈️)**, **Sea (🚢)**, and **Land (🚚)** freight movements worldwide.
+CargoTrace is an enterprise-grade global shipment tracking platform built with **Laravel 12**, **MySQL 8**, **Vanilla JavaScript**, and **Leaflet.js + OpenStreetMap**. Developed as a capstone portfolio project for the Web Programming 2 final evaluation (UAS), CargoTrace provides real-time visibility across **Air Freight**, **Ocean Maritime**, and **Land Logistics** movements worldwide.
 
 The platform bridges hyper-local regional infrastructure in **Aceh and North Sumatra** (centered around **Universitas Malikussaleh / Lhokseumawe**, Krueng Geukueh Port, Belawan Port, Kualanamu International Airport, and Gayo Highlands) with an interconnected, borderless **Global Logistics Network** spanning Southeast Asia, East Asia, the Middle East, Europe, Australia, and the Americas.
 
 ---
 
-## 🌟 Key Capabilities & Features
+## Key Capabilities & Features
 
 ### 1. Multi-Modal Real-Time Tracking Engine
-- **Air Freight (✈️)**, **Ocean Maritime (🚢)**, and **Land Logistics (🚚)** displayed with animated, live-moving vehicle markers on the interactive map.
-- Dynamic waypoint path interpolation with automatic heading/bearing calculation so aircraft, ships, and trucks face the direction of travel.
+- **Air Freight**, **Ocean Maritime**, and **Land Logistics** displayed with animated, live-moving vehicle markers on the interactive map.
+- Dynamic waypoint path interpolation with automatic heading and bearing calculation so aircraft, ships, and trucks face their realistic direction of travel.
+- Smooth inspection with active-vehicle stabilization: opening a vehicle popup pins its position to eliminate jitter during reading.
 - Real-time cargo inspection on vehicle click:
   - **Commodity & Tonnage**: e.g., Bituminous Steam Coal (14,500 Ton), Grade-1 Organic Gayo Arabica Coffee (25 Ton), Crude Palm Oil (CPO, 8,200 Ton), Pupuk Iskandar Muda (PIM) Granular Fertilizer.
   - **Financial Cargo Valuation**: Prominently displays declared monetary value in Indonesian Rupiah (e.g., `Rp 21.750.000.000` / `Rp 98.400.000.000` / `Rp 3.750.000.000`).
   - **Origin & Destination**: Detailed port, airport, or freight depot names with scheduled departure and Estimated Time of Arrival (ETA).
   - **Weather Impact on Speed & Delay**: Live meteorological conditions along the route (temperature, wave height, turbulence, precipitation) and an explicit explanation of how adverse weather impacts cruise speed and schedule risk.
 
-### 2. High-Performance, Free Map Providers
-- Native **OpenStreetMap (OSM)** integration with zero licensing fees and no mandatory API keys.
-- One-click map style switchers built into the cockpit interface:
-  - **CartoDB Dark Matter**: Sleek, high-contrast dark operations cockpit (built on OpenStreetMap data).
+### 2. High-Performance, 100% Free Keyless Map Providers
+- Native **OpenStreetMap (OSM)** integration with zero licensing fees and no mandatory API keys:
   - **OpenStreetMap Standard**: Official classic OpenStreetMap vector tile rendering.
-  - **CartoDB Positron**: Clean, daylight-friendly minimalist cartography.
-- Quick regional focus presets: **Aceh & Unimal Hub**, **North Sumatra Logistics Corridor**, and **Worldwide Global View**.
+  - **OSM Cerah (Humanitarian)**: High-contrast, daylight-friendly cartography optimized for infrastructure clarity.
+  - **Kanvas Abu-abu (Esri Light Gray)**: Elegant neutral canvas that lets multi-modal cargo routes take center stage.
+- Minimalist map toolbar placed above the map viewport to prevent clutter and preserve 100% visible map canvas.
+- Instant regional focus buttons: **Aceh & Unimal Hub**, **North Sumatra Logistics Corridor**, and **Worldwide Global View**.
 
 ### 3. Hyper-Local Aceh & North Sumatra Logistics Hubs
 Specialized regional infrastructure seeded with verified coordinates and local supply-chain relevance:
@@ -48,7 +49,7 @@ Specialized regional infrastructure seeded with verified coordinates and local s
   - Pelabuhan Malahayati (MLH) — Krueng Raya, Aceh Besar
 - **Land Freight & Inland Container Depots**:
   - Hub Logistik Kampus Unimal Reuleuet & Cunda (UNM) — Lhokseumawe
-  - Kawasan Industri Medan (KIM Mabar 1 & 2) — Medan
+  - Hub Logistik KIM Mabar 1 & 2 — Medan
   - Pusat Kargo Terpadu Lueng Bata (LBA) — Banda Aceh
   - Terminal Kargo Terpadu Amplas (AMP) — Medan
   - Pusat Distribusi Lintas Sumatera Pematang Siantar (PMS)
@@ -65,24 +66,45 @@ No regional isolation — Aceh and Sumatra export corridors link directly with p
 
 ### 5. Strict Business Rules & Lifecycle Validation
 - **Finite State Machine**: Strict lifecycle enforcement:
-  `CREATED → BOOKED → PICKED_UP → IN_TRANSIT → DELIVERED`
+  `CREATED -> BOOKED -> PICKED_UP -> IN_TRANSIT -> DELIVERED`
 - **Immutable Terminal State**: A shipment marked as `DELIVERED` cannot be mutated back to previous states.
 - **Deterministic Delay Engine**: Automated comparison between `eta_at` and `expected_arrival_at`:
   - `0 - 6 Hours`: **LOW** severity delay
   - `6 - 24 Hours`: **MEDIUM** severity delay
   - `> 24 Hours`: **HIGH** severity delay
   - Threshold boundaries are dynamically configurable via the administrative settings panel.
-- **Exception Workflow**: Categorized issue tracking (`WEATHER_DELAY`, `CUSTOMS_HOLD`, `PORT_CONGESTION`, `DAMAGED`, `MISROUTED`, `DOCUMENTATION_ISSUE`) with status transitions (`OPEN → INVESTIGATING → RESOLVED`).
+- **Exception Workflow**: Categorized issue tracking (`WEATHER_DELAY`, `CUSTOMS_HOLD`, `PORT_CONGESTION`, `DAMAGED`, `MISROUTED`, `DOCUMENTATION_ISSUE`) with status transitions (`OPEN -> INVESTIGATING -> RESOLVED`).
 
-### 6. Role-Based Access Control (RBAC) & Security
-- **Administrator**: Complete platform management, carrier/location configuration, delay threshold tuning, user lifecycle, and immutable audit log exploration.
-- **Logistics Operator**: Shipment creation and updates, tracking event creation, exception logging, and operational workflow execution.
-- **Customer**: Strictly scoped view; can only inspect shipments, timelines, weather, and notifications belonging to their customer account.
-- **Security Hardening**: Argon2id/Bcrypt password hashing, Laravel Sanctum token isolation, CSRF token validation on session endpoints, server-side parameter validation, SQL injection prevention via Eloquent ORM, and safe error masking without leaking stack traces.
+### 6. Distinct Role Experiences (Customer, Operator, Administrator)
+CargoTrace provides dedicated, purpose-built interfaces tailored to each stakeholder:
+
+1. **Customer Tracking Portal (`CUSTOMER`)**:
+   - Designed strictly for package tracking transparency and peace of mind.
+   - Clean, personalized greeting with customer name and verified account badge.
+   - 5 customer-scoped KPI cards: Total Kiriman Saya, Dalam Perjalanan, Terkirim Sukses, Total Nilai Kargo Anda, and Kendala Cuaca/Delay.
+   - Interactive Active Cargo Showcase with instant status filtering (Semua, Dalam Perjalanan, Terkirim, Ada Kendala).
+   - Rich cargo cards showing declared value, origin-to-destination routes, transport mode, on-time status, and active exception notices.
+   - Recent Checkpoint Milestones timeline and Logistics Service Assurance standards.
+   - Clean, decluttered sidebar navigation containing only tracking tools (*Portal Pelacakan, Kiriman Saya, Peta Pelacakan, Notifikasi*).
+
+2. **Logistics Operator Console (`LOGISTICS_OPERATOR`)**:
+   - Tailored for operational fleet management and dispatch coordination.
+   - Operational KPIs with live multi-modal distribution breakdown (Air, Sea, Land).
+   - 4 analytical charts: Status Distribution, Multi-Modal Share, Carrier Efficiency, and Delay Severity Risk.
+   - Full shipment creation and editing capabilities, tracking event appending, exception logging, and route management.
+   - Master carrier and location data inspection.
+
+3. **Administrator Governance Console (`ADMINISTRATOR`)**:
+   - Comprehensive system oversight and enterprise configuration.
+   - User account lifecycle management (create, update, activate/deactivate accounts).
+   - Dynamic delay threshold tuning (SLA parameters).
+   - Complete immutable audit log investigation with actor and entity tracking.
+   - Carrier and location master data creation, modification, and deactivation.
+   - Shipment soft-archival capabilities.
 
 ---
 
-## 🏗️ System Architecture
+## System Architecture
 
 CargoTrace strictly separates HTTP delivery from business logic using a layered service-oriented architecture:
 
@@ -102,12 +124,12 @@ CargoTrace strictly separates HTTP delivery from business logic using a layered 
                ▼
 ┌───────────────────────────────┐
 │        Service Layer          │ 
-│  • ShipmentService            │ (Lifecycle validation, transaction management)
-│  • TrackingService            │ (Chronological events & coordinate recording)
-│  • EtaService                 │ (Deterministic delay threshold calculation)
-│  • ExceptionService           │ (Exception dispatch & status updates)
-│  • WeatherService             │ (External Open-Meteo HTTP integration)
-│  • FacilityMapService         │ (Overpass OSM bounding-box queries)
+│  - ShipmentService            │ (Lifecycle validation, transaction management)
+│  - TrackingService            │ (Chronological events & coordinate recording)
+│  - EtaService                 │ (Deterministic delay threshold calculation)
+│  - ExceptionService           │ (Exception dispatch & status updates)
+│  - WeatherService             │ (External Open-Meteo HTTP integration)
+│  - FacilityMapService         │ (Overpass OSM bounding-box queries)
 └──────────────┬────────────────┘
                │
                ▼
@@ -118,7 +140,7 @@ CargoTrace strictly separates HTTP delivery from business logic using a layered 
 
 ---
 
-## 🗄️ Database Design (Data Model)
+## Database Design (Data Model)
 
 The database schema is organized into 9 normalized tables with relational foreign keys, cascading rules, and composite indexes:
 
@@ -136,7 +158,7 @@ The database schema is organized into 9 normalized tables with relational foreig
 
 ---
 
-## 📡 REST API Reference
+## REST API Reference
 
 All API routes require `Accept: application/json` and the `/api` prefix.
 
@@ -166,7 +188,7 @@ All API routes require `Accept: application/json` and the `/api` prefix.
 
 ---
 
-## 🧪 Automated Testing & Quality Assurance
+## Automated Testing & Quality Assurance
 
 CargoTrace features a 100% automated test suite powered by PHPUnit using an isolated SQLite `:memory:` database to ensure deterministic, zero-pollution testing.
 
@@ -194,13 +216,13 @@ Coverage highlights:
 
 ---
 
-## 🚀 Local Installation & Setup Guide
+## Local Installation & Setup Guide
 
 ### System Requirements
 - **PHP**: 8.4+ (PHP 8.5 recommended)
 - **Composer**: 2.7+
 - **MySQL**: 8.0+
-- **Node.js & npm** (optional for asset re-compilation; styles and scripts run natively with zero build required)
+- **Node.js & npm** (optional for asset inspection; styles and scripts run natively with zero build required)
 
 ### Step 1: Environment Setup
 Clone or enter the project directory and configure the environment:
@@ -245,7 +267,7 @@ Open your browser and navigate to: `http://127.0.0.1:8000`
 
 ---
 
-## 👥 Default Demo Credentials
+## Default Demo Credentials
 
 All seeded demo accounts use the password specified in `SEED_DEMO_PASSWORD` (default: `ChangeMe-CargoTrace-2026`):
 
@@ -259,9 +281,9 @@ All seeded demo accounts use the password specified in `SEED_DEMO_PASSWORD` (def
 
 ---
 
-## 🎓 Academic Attribution & Project Context
+## Academic Attribution & Project Context
 
 - **Institution**: Universitas Malikussaleh (Unimal) — Lhokseumawe, Aceh, Indonesia.
 - **Course**: Web Programming 2 (UAS Final Project).
-- **Core Technology Stack**: Laravel 12, MySQL 8, Leaflet.js, OpenStreetMap, CartoDB Tile Services, Open-Meteo Weather API.
+- **Core Technology Stack**: Laravel 12, MySQL 8, Leaflet.js, OpenStreetMap, Open-Meteo Weather API.
 - **Authorship**: Developed as a verified, high-performance portfolio application adhering to clean architecture, PSR standards, and robust automated engineering practices.
