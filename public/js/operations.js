@@ -10,6 +10,7 @@ let allMovingEntries = [];
 let activeModeFilter = 'ALL';
 let activeSearchQuery = '';
 let activeCharts = {};
+let activeInspectedShipmentId = null;
 
 const tileProviders = {
     osm_standard: {
@@ -573,65 +574,84 @@ function positionOnRouteWithHeading(points, progress) {
     return { latLng: points[points.length - 1], heading: 0 };
 }
 
+// Compact & Minimalist Popup Card
 function shipmentPopup(shipment) {
     const mode = shipment.transport_mode || 'LAND';
     const modeName = modeNames[mode] || 'Logistik';
     const isDelayed = Boolean(shipment.is_delayed);
+    const delayHours = shipment.delay_hours || 0;
     const valuation = shipment.total_declared_value ? formatRupiah(shipment.total_declared_value) : 'Rp —';
     const vehicle = shipment.vehicle_name || (mode === 'AIR' ? 'Pesawat Kargo' : mode === 'SEA' ? 'Kapal Kontainer' : 'Truk Tronton');
     const cargoTitle = shipment.cargo_type || shipment.commodity || 'Kargo Terdaftar';
     const weightText = shipment.weight ? Number(shipment.weight).toLocaleString('id-ID') + ' Ton' : '—';
     const speed = shipment.speed_kmh ? shipment.speed_kmh + ' km/jam' : (mode === 'AIR' ? '820 km/jam' : mode === 'SEA' ? '24 km/jam' : '60 km/jam');
+    const weatherCond = shipment.weather_condition || 'Cerah Kondusif';
+    const etaText = date(shipment.eta_at || shipment.expected_arrival_at);
 
-    const weatherCond = shipment.weather_condition || 'Cerah Berawan (Kondusif)';
-    const weatherTemp = shipment.weather_temp_c != null ? shipment.weather_temp_c + '°C' : '28°C';
-    const weatherImpact = shipment.weather_impact || 'Kondisi cuaca mendukung perjalanan. Kecepatan optimal.';
+    // Status label and alert logic
+    let statusClass = 'ontime';
+    let statusText = 'Tepat Waktu';
+    let statusNote = '';
 
-    return '<div class="shipment-popup">' +
-        '<div class="popup-header ' + mode.toLowerCase() + '">' +
-            '<span class="popup-badge mode-' + mode.toLowerCase() + '">' + e(modeName) + '</span>' +
-            '<span class="popup-status ' + (isDelayed ? 'delay' : 'ontime') + '">' + (isDelayed ? 'Terlambat' : 'Tepat Waktu') + '</span>' +
-        '</div>' +
+    if (shipment.active_exception) {
+        statusClass = 'failed';
+        const excType = shipment.active_exception.type;
+        if (excType === 'CUSTOMS_HOLD') statusText = 'Tertahan Bea Cukai';
+        else if (excType === 'DAMAGED') statusText = 'Gagal Kirim (Rusak)';
+        else if (excType === 'PORT_CONGESTION') statusText = 'Kongesti Pelabuhan';
+        else if (excType === 'WEATHER_DELAY') statusText = 'Delay Cuaca Kritis';
+        else if (excType === 'MISROUTED') statusText = 'Deviasi Rute';
+        else statusText = 'Kendala Aktif';
+        statusNote = shipment.active_exception.description || 'Pengecualian operasional sedang diselidiki.';
+    } else if (isDelayed) {
+        statusClass = 'delay';
+        statusText = 'Terlambat (+' + (delayHours || 4) + ' Jam)';
+        statusNote = shipment.weather_impact || 'Kecepatan pelayaran disesuaikan karena kondisi cuaca.';
+    }
 
-        '<div class="popup-vehicle-title">' +
-            '<strong>' + e(vehicle) + '</strong>' +
-            '<span class="popup-shipment-no">' + e(shipment.number) + '</span>' +
-        '</div>' +
-
-        '<div class="popup-route">' +
-            '<div class="route-point origin"><span>Asal:</span> <strong>' + e(shipment.origin || '—') + '</strong></div>' +
-            '<div class="route-arrow">&rarr;</div>' +
-            '<div class="route-point destination"><span>Tujuan:</span> <strong>' + e(shipment.destination || '—') + '</strong></div>' +
-        '</div>' +
-
-        '<div class="popup-cargo-card">' +
-            '<div class="cargo-item">' +
-                '<span class="cargo-label">Muatan & Tonase:</span>' +
-                '<strong class="cargo-name">' + e(cargoTitle) + ' (' + e(weightText) + ')</strong>' +
+    return '<div class="shipment-popup compact">' +
+        // Header Row: Vehicle Name & Status Pill
+        '<div class="popup-top">' +
+            '<div class="popup-title-area">' +
+                '<strong>' + e(vehicle) + '</strong>' +
+                '<span class="popup-code">' + e(shipment.number) + ' · ' + e(modeName) + '</span>' +
             '</div>' +
-            '<div class="cargo-item valuation-row">' +
-                '<span class="cargo-label">Nominal Valuasi Kargo:</span>' +
-                '<strong class="cargo-val">' + e(valuation) + '</strong>' +
+            '<span class="popup-pill ' + statusClass + '">' + e(statusText) + '</span>' +
+        '</div>' +
+
+        // Route Line
+        '<div class="popup-route-compact">' +
+            '<span class="origin">' + e(shipment.origin || 'Asal') + '</span>' +
+            '<span class="arrow">&rarr;</span>' +
+            '<span class="dest">' + e(shipment.destination || 'Tujuan') + '</span>' +
+        '</div>' +
+
+        // 4-cell Clean Stats Grid
+        '<div class="popup-grid-compact">' +
+            '<div class="grid-cell">' +
+                '<span class="label">Muatan</span>' +
+                '<span class="value">' + e(cargoTitle) + ' (' + e(weightText) + ')</span>' +
+            '</div>' +
+            '<div class="grid-cell">' +
+                '<span class="label">Valuasi</span>' +
+                '<span class="value val-gold">' + e(valuation) + '</span>' +
+            '</div>' +
+            '<div class="grid-cell">' +
+                '<span class="label">Cuaca & Laju</span>' +
+                '<span class="value">' + e(weatherCond) + ' · ' + e(speed) + '</span>' +
+            '</div>' +
+            '<div class="grid-cell">' +
+                '<span class="label">Estimasi Tiba</span>' +
+                '<span class="value">' + e(etaText) + '</span>' +
             '</div>' +
         '</div>' +
 
-        '<div class="popup-weather-card ' + (isDelayed ? 'weather-alert' : '') + '">' +
-            '<div class="weather-header">' +
-                '<span>Kondisi Cuaca Rute:</span>' +
-                '<strong>' + e(weatherCond) + ' · ' + e(weatherTemp) + '</strong>' +
-            '</div>' +
-            '<div class="weather-impact-desc">' +
-                '<span>Pengaruh Navigasi:</span> ' + e(weatherImpact) +
-            '</div>' +
-            '<div class="speed-indicator">Kecepatan Tempuh: <strong>' + e(speed) + '</strong></div>' +
-        '</div>' +
+        // Compact Alert / Delay Notice Bar (Only if there is an alert or delay)
+        (statusNote ? '<div class="popup-notice-bar ' + statusClass + '">' + e(statusNote) + '</div>' : '') +
 
-        '<div class="popup-eta-row">' +
-            '<div><span>Estimasi Tiba (ETA):</span> <strong>' + e(date(shipment.eta_at || shipment.expected_arrival_at)) + '</strong></div>' +
-        '</div>' +
-
-        '<div class="popup-footer">' +
-            '<button class="button primary small-button w-full" data-open="' + shipment.id + '">Buka Rincian Pengiriman</button>' +
+        // Open Detail Action
+        '<div class="popup-foot-compact">' +
+            '<button type="button" class="btn-popup-inspect" data-open="' + shipment.id + '">Buka Rincian Pengiriman</button>' +
         '</div>' +
     '</div>';
 }
@@ -643,6 +663,7 @@ function initializeOperationsMap(shipments) {
     facilityType = null;
     allShipmentEntries = [];
     allMovingEntries = [];
+    activeInspectedShipmentId = null;
 
     const mapElement = document.getElementById('operations-map');
     if (!mapElement) return;
@@ -665,6 +686,11 @@ function initializeOperationsMap(shipments) {
     const shipmentLayer = L.layerGroup().addTo(operationsMap);
     const routesDrawn = new Set();
 
+    // Map popup events to freeze marker while user inspects popup
+    operationsMap.on('popupclose', () => {
+        activeInspectedShipmentId = null;
+    });
+
     for (const shipment of shipments) {
         const mode = shipment.transport_mode || 'LAND';
         const route = shipment.is_demo && Array.isArray(shipment.demo_route_points)
@@ -684,7 +710,18 @@ function initializeOperationsMap(shipments) {
             title: shipment.number + ' · ' + (shipment.vehicle_name || modeNames[mode])
         });
 
-        marker.bindPopup(shipmentPopup(shipment), { maxWidth: 360, className: 'cargotrace-popup-custom' });
+        // Set active inspected ID on popup open
+        marker.on('popupopen', () => {
+            activeInspectedShipmentId = shipment.id;
+        });
+
+        // Bind sleek popup without autoPan fighting
+        marker.bindPopup(shipmentPopup(shipment), {
+            maxWidth: 330,
+            minWidth: 280,
+            autoPan: false,
+            className: 'cargotrace-popup-custom'
+        });
         marker.addTo(shipmentLayer);
 
         const entry = {
@@ -709,12 +746,15 @@ function initializeOperationsMap(shipments) {
                 routesDrawn.add(routeKey);
             }
 
+            // Slower, calm, realistic delivery speed (in milliseconds):
+            // AIR: 240,000ms (4.0 min), LAND: 320,000ms (5.3 min), SEA: 450,000ms (7.5 min)
             allMovingEntries.push({
                 marker,
                 mode,
+                shipment,
                 route,
                 offset: (allMovingEntries.length * 0.091) % 0.75,
-                duration: mode === 'SEA' ? 95000 : (mode === 'AIR' ? 45000 : 62000)
+                duration: mode === 'SEA' ? 450000 : (mode === 'AIR' ? 240000 : 320000)
             });
         }
     }
@@ -819,8 +859,13 @@ function initializeOperationsMap(shipments) {
     let lastFrame = 0;
     const animate = timestamp => {
         if (!operationsMap || !content.contains(operationsMap.getContainer())) return;
-        if (timestamp - lastFrame >= 40 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (timestamp - lastFrame >= 50 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             for (const item of allMovingEntries) {
+                // When this vehicle is clicked and its popup is open, FREEZE its position!
+                // This eliminates any popup jitter or stuttering ("macet-macet")!
+                if (activeInspectedShipmentId && item.shipment && item.shipment.id === activeInspectedShipmentId) {
+                    continue;
+                }
                 const progress = 0.08 + ((timestamp / item.duration + item.offset) % 0.84);
                 const pos = positionOnRouteWithHeading(item.route, progress);
                 item.marker.setLatLng(pos.latLng);

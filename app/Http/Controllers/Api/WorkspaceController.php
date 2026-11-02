@@ -45,6 +45,7 @@ class WorkspaceController extends Controller
             'destination:id,name,latitude,longitude,city,country',
             'carrier:id,name',
             'items:id,shipment_id,description,quantity,unit,declared_value',
+            'exceptions' => fn ($q) => $q->where('status', '!=', 'RESOLVED')->orderByDesc('detected_at'),
             'trackingEvents' => fn ($q) => $q->with('location:id,name,latitude,longitude')->orderByDesc('occurred_at')->orderByDesc('id'),
         ])->orderByDesc('updated_at')->limit(200)->get();
 
@@ -118,6 +119,14 @@ class WorkspaceController extends Controller
                     'position_source' => $event ? 'tracking_event' : 'origin_fallback',
                     'position_at' => $event?->occurred_at?->toISOString(),
                     'is_delayed' => $shipment->eta_at && $shipment->expected_arrival_at && $shipment->eta_at->greaterThan($shipment->expected_arrival_at),
+                    'delay_hours' => ($shipment->eta_at && $shipment->expected_arrival_at && $shipment->eta_at->greaterThan($shipment->expected_arrival_at))
+                        ? (int) ceil($shipment->expected_arrival_at->diffInRealHours($shipment->eta_at))
+                        : 0,
+                    'active_exception' => $shipment->exceptions->first() ? [
+                        'type' => $shipment->exceptions->first()->type->value,
+                        'severity' => $shipment->exceptions->first()->severity,
+                        'description' => $shipment->exceptions->first()->description,
+                    ] : null,
                 ];
             }),
             'exceptions' => $exceptions,
