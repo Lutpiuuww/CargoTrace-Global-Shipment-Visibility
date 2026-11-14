@@ -15,7 +15,7 @@ class TrackingEventService
 {
     use AuthorizesOperationalUser;
 
-    public function __construct(private readonly AuditLogService $auditLog)
+    public function __construct(private readonly AuditLogService $auditLog, private readonly ShipmentNotificationService $notifications)
     {
     }
 
@@ -73,6 +73,15 @@ class TrackingEventService
                 'location_id' => $event->location_id,
                 'is_exception' => $event->is_exception,
             ]);
+
+            $type = strtoupper(str_replace([' ', '-'], '_', trim($eventType)));
+            $message = in_array($type, ['RETURNING', 'RETURN_TO_ORIGIN', 'VEHICLE_RETURNING'], true)
+                ? $lockedShipment->shipment_number.' tercatat sedang kembali dari '.$lockedShipment->destination->name.' menuju '.$lockedShipment->origin->name
+                    .($location ? '. Lokasi kendaraan: '.$location->name.'.' : '.')
+                : $lockedShipment->shipment_number.' mendapat pembaruan perjalanan: '.strtolower(str_replace('_', ' ', $eventType))
+                    .($location ? ' di '.$location->name : '')
+                    .($description ? '. '.$description : '.');
+            $this->notifications->send($lockedShipment, 'TRACKING_UPDATED', 'Pembaruan posisi pengiriman', $message);
 
             return $event;
         });

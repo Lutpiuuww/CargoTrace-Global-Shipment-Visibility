@@ -78,8 +78,15 @@ class ShipmentStatusService
                 'tracking_event_id' => $event->getKey(),
                 'occurred_at' => $event->occurred_at->toISOString(),
             ]);
-            $this->notifications->send($lockedShipment, 'STATUS_UPDATED', 'Shipment status updated',
-                $lockedShipment->shipment_number.' is now '.$nextStatus->value.'.');
+            $message = match ($nextStatus) {
+                ShipmentStatus::BOOKED => $lockedShipment->shipment_number.' sudah dijadwalkan untuk dikirim ke '.$lockedShipment->destination->name.'.',
+                ShipmentStatus::PICKED_UP => $lockedShipment->shipment_number.' sudah dijemput dan mulai menuju '.$lockedShipment->destination->name.'.',
+                ShipmentStatus::IN_TRANSIT => $lockedShipment->shipment_number.' sedang dalam perjalanan menuju '.$lockedShipment->destination->name
+                    .($location ? '. Pembaruan lokasi: '.$location->name.'.' : '. Lokasi terbaru belum dicatat.'),
+                ShipmentStatus::DELIVERED => $lockedShipment->shipment_number.' telah tiba di tujuan '.$lockedShipment->destination->name.'.',
+                default => $lockedShipment->shipment_number.' mendapat pembaruan status '.$nextStatus->value.'.',
+            };
+            $this->notifications->send($lockedShipment, 'STATUS_UPDATED', 'Pembaruan pengiriman', $message);
 
             return $lockedShipment;
         });

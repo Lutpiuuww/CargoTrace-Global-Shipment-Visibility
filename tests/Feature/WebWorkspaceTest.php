@@ -17,7 +17,7 @@ class WebWorkspaceTest extends TestCase
     {
         $this->get('/')->assertRedirect('/app');
         $this->get('/app')->assertRedirect('/login');
-        $this->get('/login')->assertOk()->assertSee('Masuk ke akun Anda');
+        $this->get('/login')->assertOk()->assertSee('Selamat datang kembali.');
         $user = User::factory()->create(['role' => UserRole::CUSTOMER]);
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/app');
         $this->get('/app')->assertOk()->assertSee('CargoTrace')->assertSee('Peta global');

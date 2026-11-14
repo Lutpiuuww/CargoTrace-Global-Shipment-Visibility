@@ -1,10 +1,26 @@
 # CargoTrace Design Direction
 
-Status: Global Operations direction v2.0, updated from the supplied dashboard reference
+Status: CargoTrace experience v3.0, 4 November 2026
 Product: CargoTrace Global Shipment Visibility Platform  
 Tagline: See Every Shipment. Act Before Delay.
 
 This document is the visual source of truth for CargoTrace. UI implementation must follow this direction unless a later design decision updates this file.
+
+## Customer editorial direction, 12 November 2026
+
+The customer portal now uses restrained editorial typography: Georgia for the hero, film heading and large shipment counts; the existing sans serif remains for controls and data. The approved teal palette carries the brand, with peach reserved for the primary action. ENERGY 2/5, RHYTHM 4/5, MOTION 2/5: a short text entrance, a single user-provided film and otherwise stationary data. Reduced-motion preferences suppress entrance animation.
+
+The original hero image remains above the film. A dark scrim protects the hero text and links; it is a readability treatment rather than decoration. Viewport fitting budgets the banner's measured height, not just the requested CSS height. The summary uses typographic counts without separate elevated cards. Shipment rows remain compact, followed by genuine latest-event data and a factual guide to tracking. The customer dashboard does not embed a map; map links open its dedicated view. Customer-specific styles also refine detail panels without changing their permissions or data flow.
+
+## Experience v3 direction
+
+The approved direction uses a navy navigation shell, light operational surfaces, photographic logistics banners and dimensional depth. The entry globe is a textured WebGL sphere with continents, ocean, directional lighting and moving aircraft, container ship and cargo truck meshes. These are brand animations and do not claim live shipment positions. Data tables and the existing geographic tracking map remain readable operational surfaces.
+
+Entry animation lasts 5.3 seconds, once per login session, with keyboard skip, restored focus and reduced-motion fallback. The local Three.js module and texture load only for the opening. Video attempts audible playback when visible after entry. If browser policy blocks it, playback retries muted; a subsequent trusted interaction can enable sound. Only native media controls remain available. Reduced-motion and data-saving connections use manual playback. All opening assets and HD media are served locally.
+
+The approved five-color palette is peach #EAA27C, sand #E8BBA6, mist #8DB6BC, teal #0E8991 and deep teal #0C313A. Deep teal carries text and primary controls; warm accents mark supporting categories. Semantic error colors remain distinguishable. Route labels use Asal/Tujuan or prose instead of decorative arrows across all roles.
+
+The approved first hero image remains the banner across login and dashboards. Supporting illustrations and the user-provided video introduce multimodal transport. Transitions clarify entry and navigation; data does not move continuously.
 
 ## Product character
 
@@ -203,6 +219,8 @@ Before a UI is considered ready, verify:
 - The chosen color, type, layout, icon, and motion decisions follow this document.
 
 ## Implementation notes
+
+The editorial direction now extends to every role and login through `mega-design.css`: serif display headings, restrained peach accents, flat data surfaces, and dark teal route and priority panels. Banner stays above film and maps remain separate. See `docs/mega-design.md` for implementation and authenticated verification with local MySQL on 12 November 2026.
 
 - Target UI stack: Laravel Blade with Tailwind CSS and vanilla JavaScript where appropriate.
 - Use a consistent SVG icon family only after confirming that it fits the product tone; never use emoji as interface icons.

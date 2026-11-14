@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\Shipment;
 use App\Models\ShipmentException;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -23,8 +24,11 @@ class WorkspaceController extends Controller
         }
         $ids = (clone $query)->select('id');
         $totalCargoValue = (float) DB::table('shipment_items')->whereIn('shipment_id', $ids)->sum('declared_value');
+        $statusCounts = (clone $query)->select('status', DB::raw('COUNT(*) as total'))
+            ->groupBy('status')->pluck('total', 'status');
         return response()->json(['data' => [
             'shipments' => (clone $query)->count(),
+            'status_counts' => $statusCounts,
             'in_transit' => (clone $query)->where('status', 'IN_TRANSIT')->count(),
             'delivered' => (clone $query)->where('status', 'DELIVERED')->count(),
             'delayed' => (clone $query)->whereNotNull('eta_at')->whereColumn('eta_at', '>', 'expected_arrival_at')->count(),
@@ -52,7 +56,7 @@ class WorkspaceController extends Controller
         $counts = (clone $query)->select('status', DB::raw('COUNT(*) as count'))->groupBy('status')->pluck('count', 'status');
         $ids = (clone $query)->select('id');
         $exceptions = ShipmentException::query()->whereIn('shipment_id', $ids)->where('status', '!=', 'RESOLVED')
-            ->with('shipment:id,shipment_number')->orderByDesc('detected_at')->limit(8)->get()
+            ->with('shipment:id,shipment_number')->orderByDesc('detected_at')->limit(200)->get()
             ->map(fn ($x) => [
                 'id' => $x->id,
                 'shipment_id' => $x->shipment_id,
@@ -80,6 +84,7 @@ class WorkspaceController extends Controller
             'shipments' => $shipments->map(function ($shipment) {
                 $event = $shipment->trackingEvents->first(fn ($x) => ($x->latitude ?? $x->location?->latitude) !== null
                     && ($x->longitude ?? $x->location?->longitude) !== null);
+                $latestEvent = $shipment->trackingEvents->first();
 
                 $totalDeclaredValue = (float) $shipment->items->sum('declared_value');
                 $firstItem = $shipment->items->first();
@@ -96,7 +101,9 @@ class WorkspaceController extends Controller
                     'origin' => $shipment->origin?->name,
                     'destination' => $shipment->destination?->name,
                     'origin_city' => $shipment->origin?->city,
+                    'origin_country' => $shipment->origin?->country,
                     'destination_city' => $shipment->destination?->city,
+                    'destination_country' => $shipment->destination?->country,
                     'origin_point' => $shipment->origin ? [(float) $shipment->origin->latitude, (float) $shipment->origin->longitude] : null,
                     'destination_point' => $shipment->destination ? [(float) $shipment->destination->latitude, (float) $shipment->destination->longitude] : null,
                     'expected_departure_at' => $shipment->expected_departure_at?->toISOString(),
@@ -118,6 +125,11 @@ class WorkspaceController extends Controller
                     'longitude' => $event?->longitude ?? $event?->location?->longitude ?? $shipment->origin?->longitude,
                     'position_source' => $event ? 'tracking_event' : 'origin_fallback',
                     'position_at' => $event?->occurred_at?->toISOString(),
+                    'position_location' => $event?->location?->name,
+                    'latest_event_type' => $latestEvent?->event_type,
+                    'latest_event_at' => $latestEvent?->occurred_at?->toISOString(),
+                    'latest_event_location' => $latestEvent?->location?->name,
+                    'latest_event_description' => $latestEvent?->description,
                     'is_delayed' => $shipment->eta_at && $shipment->expected_arrival_at && $shipment->eta_at->greaterThan($shipment->expected_arrival_at),
                     'delay_hours' => ($shipment->eta_at && $shipment->expected_arrival_at && $shipment->eta_at->greaterThan($shipment->expected_arrival_at))
                         ? (int) ceil($shipment->expected_arrival_at->diffInRealHours($shipment->eta_at))
@@ -180,6 +192,24 @@ class WorkspaceController extends Controller
         $this->administrator($request);
         return AuditLog::query()->with('actor:id,name')->orderByDesc('created_at')->orderByDesc('id')->paginate(20)
             ->through(fn (AuditLog $log) => ['id' => $log->id, 'action' => $log->action, 'actor' => $log->actor?->name, 'entity' => class_basename($log->auditable_type), 'created_at' => $log->created_at?->toISOString()]);
+    }
+
+    public function auditDetail(Request $request, int $audit): JsonResponse
+    {
+        $this->administrator($request);
+        $log = AuditLog::query()->with('actor:id,name')->findOrFail($audit);
+
+        return response()->json(['data' => [
+            'id' => $log->id,
+            'action' => $log->action,
+            'actor' => $log->actor?->name,
+            'entity' => class_basename($log->auditable_type),
+            'auditable_id' => $log->auditable_id,
+            'created_at' => $log->created_at?->toISOString(),
+            'ip_address' => $log->ip_address,
+            'before_data' => $log->before_data,
+            'after_data' => $log->after_data,
+        ]]);
     }
 
     private function administrator(Request $request): void

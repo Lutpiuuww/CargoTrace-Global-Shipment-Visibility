@@ -43,6 +43,7 @@ class ShipmentController extends Controller
         $filters = $request->validate([
             'shipment_number' => ['sometimes', 'string', 'max:100'],
             'status' => ['sometimes', Rule::enum(ShipmentStatus::class)],
+            'status_group' => ['sometimes', Rule::in(['NOT_STARTED'])],
             'carrier_id' => ['sometimes', 'integer', 'exists:carriers,id'],
             'origin_location_id' => ['sometimes', 'integer', 'exists:locations,id'],
             'destination_location_id' => ['sometimes', 'integer', 'exists:locations,id'],
@@ -58,7 +59,14 @@ class ShipmentController extends Controller
         $query = $this->visibleShipments($request)->with(['carrier', 'origin', 'destination']);
 
         if (isset($filters['shipment_number'])) {
-            $query->where('shipment_number', 'like', '%'.$filters['shipment_number'].'%');
+            $search = '%'.$filters['shipment_number'].'%';
+            $query->where(function (Builder $numbers) use ($search) {
+                $numbers->where('shipment_number', 'like', $search)
+                    ->orWhereRaw("REPLACE(shipment_number, 'CT-DEMO-', 'CT-') LIKE ?", [$search]);
+            });
+        }
+        if (($filters['status_group'] ?? null) === 'NOT_STARTED') {
+            $query->whereIn('status', [ShipmentStatus::CREATED->value, ShipmentStatus::BOOKED->value, ShipmentStatus::PICKED_UP->value]);
         }
         foreach (['status', 'carrier_id', 'origin_location_id', 'destination_location_id'] as $field) {
             if (isset($filters[$field])) {
@@ -158,13 +166,17 @@ class ShipmentController extends Controller
             ->map(fn ($event) => [
                 'event_id' => $event->id, 'event_type' => $event->event_type,
                 'occurred_at' => $event->occurred_at->toISOString(),
+                'location_name' => $event->location?->name,
                 'latitude' => (float) ($event->latitude ?? $event->location->latitude),
                 'longitude' => (float) ($event->longitude ?? $event->location->longitude),
             ])->values();
         return response()->json(['data' => [
             'shipment_id' => $record->id,
-            'origin' => ['name' => $record->origin->name, 'latitude' => (float) $record->origin->latitude, 'longitude' => (float) $record->origin->longitude],
-            'destination' => ['name' => $record->destination->name, 'latitude' => (float) $record->destination->latitude, 'longitude' => (float) $record->destination->longitude],
+            'transport_mode' => $record->transport_mode,
+            'is_demo' => (bool) $record->is_demo,
+            'planned_route_points' => $record->is_demo ? ($record->demo_route_points ?? []) : [],
+            'origin' => ['name' => $record->origin->name, 'city' => $record->origin->city, 'latitude' => (float) $record->origin->latitude, 'longitude' => (float) $record->origin->longitude],
+            'destination' => ['name' => $record->destination->name, 'city' => $record->destination->city, 'latitude' => (float) $record->destination->latitude, 'longitude' => (float) $record->destination->longitude],
             'points' => $points,
             'latest_position' => $points->last(),
         ]]);

@@ -51,6 +51,8 @@ class ShipmentService
                     'is_exception' => false,
                 ]);
                 $this->auditLog->record($shipment, 'shipment.created', $actor, after: $this->snapshot($shipment));
+                $this->notifications->send($shipment, 'SHIPMENT_CREATED', 'Pengiriman dibuat',
+                    $shipment->shipment_number.' tercatat dari '.$origin->name.' menuju '.$shipment->destination->name.'.');
 
                 return $shipment;
             });
@@ -78,8 +80,8 @@ class ShipmentService
                 $currentDelay = $this->etaService->assess($record);
                 if (array_key_exists('eta_at', $data) && $currentDelay['is_delayed']
                     && (! $previousDelay['is_delayed'] || $previousDelay['severity'] !== $currentDelay['severity'])) {
-                    $this->notifications->send($record, 'ETA_DELAYED', 'Shipment ETA delayed',
-                        $record->shipment_number.' has a '.$currentDelay['severity'].' delay.');
+                    $this->notifications->send($record, 'ETA_DELAYED', 'Estimasi tiba berubah',
+                        $record->shipment_number.' diperkirakan terlambat dengan tingkat '.$currentDelay['severity'].'. Periksa ETA terbaru.');
                 }
 
                 return $record;

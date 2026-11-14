@@ -1,13 +1,13 @@
 # CargoTrace — Global Shipment Visibility & Multi-Modal Tracking Platform
 
-![Laravel](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel)
-![PHP](https://img.shields.io/badge/PHP-8.5+-777BB4?style=for-the-badge&logo=php)
+![Laravel](https://img.shields.io/badge/Laravel-13.x-FF2D20?style=for-the-badge&logo=laravel)
+![PHP](https://img.shields.io/badge/PHP-8.3+-777BB4?style=for-the-badge&logo=php)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0+-4479A1?style=for-the-badge&logo=mysql)
 ![Leaflet](https://img.shields.io/badge/Leaflet-1.9.4-199900?style=for-the-badge&logo=leaflet)
 ![OpenStreetMap](https://img.shields.io/badge/Map-OpenStreetMap-7EBC6F?style=for-the-badge&logo=openstreetmap)
 ![PHPUnit](https://img.shields.io/badge/Tests-59%20Passed%20%7C%201127%20Assertions-success?style=for-the-badge)
 
-CargoTrace is an enterprise-grade global shipment tracking platform built with **Laravel 12**, **MySQL 8**, **Vanilla JavaScript**, and **Leaflet.js + OpenStreetMap**. Developed as a capstone portfolio project for the Web Programming 2 final evaluation (UAS), CargoTrace provides real-time visibility across **Air Freight**, **Ocean Maritime**, and **Land Logistics** movements worldwide.
+CargoTrace is an educational shipment visibility platform built with **Laravel 13**, **MySQL 8**, **Vanilla JavaScript**, and **Leaflet.js + OpenStreetMap**. Developed as a capstone portfolio project for the Web Programming 2 final evaluation (UAS), it combines shipment records, tracking events, weather lookups, and clearly labeled simulated Air Freight, Ocean Maritime, and Land Logistics routes.
 
 The platform bridges hyper-local regional infrastructure in **Aceh and North Sumatra** (centered around **Universitas Malikussaleh / Lhokseumawe**, Krueng Geukueh Port, Belawan Port, Kualanamu International Airport, and Gayo Highlands) with an interconnected, borderless **Global Logistics Network** spanning Southeast Asia, East Asia, the Middle East, Europe, Australia, and the Americas.
 
@@ -15,22 +15,22 @@ The platform bridges hyper-local regional infrastructure in **Aceh and North Sum
 
 ## Key Capabilities & Features
 
-### 1. Multi-Modal Real-Time Tracking Engine
-- **Air Freight**, **Ocean Maritime**, and **Land Logistics** displayed with animated, live-moving vehicle markers on the interactive map.
+### 1. Multi-Modal Shipment Tracking
+- **Air Freight**, **Ocean Maritime**, and **Land Logistics** displayed with animated vehicle markers on the interactive map. The seeded vehicle movement follows schematic demo routes and is a simulation, not live GPS, AIS, or ADS-B telemetry.
 - Dynamic waypoint path interpolation with automatic heading and bearing calculation so aircraft, ships, and trucks face their realistic direction of travel.
 - Smooth inspection with active-vehicle stabilization: opening a vehicle popup pins its position to eliminate jitter during reading.
-- Real-time cargo inspection on vehicle click:
+- Cargo details on vehicle click:
   - **Commodity & Tonnage**: e.g., Bituminous Steam Coal (14,500 Ton), Grade-1 Organic Gayo Arabica Coffee (25 Ton), Crude Palm Oil (CPO, 8,200 Ton), Pupuk Iskandar Muda (PIM) Granular Fertilizer.
   - **Financial Cargo Valuation**: Prominently displays declared monetary value in Indonesian Rupiah (e.g., `Rp 21.750.000.000` / `Rp 98.400.000.000` / `Rp 3.750.000.000`).
   - **Origin & Destination**: Detailed port, airport, or freight depot names with scheduled departure and Estimated Time of Arrival (ETA).
-  - **Weather Impact on Speed & Delay**: Live meteorological conditions along the route (temperature, wave height, turbulence, precipitation) and an explicit explanation of how adverse weather impacts cruise speed and schedule risk.
+  - **Current Weather Lookup**: Open-Meteo current conditions at the latest recorded position (or the shipment origin when no position event exists): temperature, precipitation, wind speed, and weather code. Weather and speed values on seeded demo vehicles are illustrative scenario data, not live measurements or a computed impact.
 
-### 2. High-Performance, 100% Free Keyless Map Providers
-- Native **OpenStreetMap (OSM)** integration with zero licensing fees and no mandatory API keys:
-  - **OpenStreetMap Standard**: Official classic OpenStreetMap vector tile rendering.
+### 2. Keyless Map Providers
+- **OpenStreetMap (OSM)** tiles work without an API key; public tile services remain subject to their own usage policies:
+  - **OpenStreetMap Standard**: OpenStreetMap Standard raster tiles.
   - **OSM Cerah (Humanitarian)**: High-contrast, daylight-friendly cartography optimized for infrastructure clarity.
   - **Kanvas Abu-abu (Esri Light Gray)**: Elegant neutral canvas that lets multi-modal cargo routes take center stage.
-- Minimalist map toolbar placed above the map viewport to prevent clutter and preserve 100% visible map canvas.
+- Minimalist map toolbar placed above the map viewport to prevent clutter and preserve the map canvas.
 - Instant regional focus buttons: **Aceh & Unimal Hub**, **North Sumatra Logistics Corridor**, and **Worldwide Global View**.
 
 ### 3. Hyper-Local Aceh & North Sumatra Logistics Hubs
@@ -190,7 +190,7 @@ All API routes require `Accept: application/json` and the `/api` prefix.
 
 ## Automated Testing & Quality Assurance
 
-CargoTrace features a 100% automated test suite powered by PHPUnit using an isolated SQLite `:memory:` database to ensure deterministic, zero-pollution testing.
+CargoTrace has PHPUnit unit and feature tests that use an isolated SQLite `:memory:` database for deterministic runs.
 
 ### Test Execution
 Run the automated test suite from PowerShell:
@@ -201,7 +201,7 @@ php vendor/bin/phpunit --do-not-cache-result
 
 ### Verified Test Evidence
 ```
-Tests:    59 passed (1127 assertions)
+Last recorded result (29 October 2026): 59 passed (1127 assertions). This is historical project evidence, not a test run performed during this review.
 Duration: ~3.7 seconds
 ```
 
@@ -219,7 +219,7 @@ Coverage highlights:
 ## Local Installation & Setup Guide
 
 ### System Requirements
-- **PHP**: 8.4+ (PHP 8.5 recommended)
+- **PHP**: 8.3+ (as required by `composer.json`)
 - **Composer**: 2.7+
 - **MySQL**: 8.0+
 - **Node.js & npm** (optional for asset inspection; styles and scripts run natively with zero build required)
@@ -242,7 +242,7 @@ DB_PORT=3306
 DB_DATABASE=cargotrace
 DB_USERNAME=root
 DB_PASSWORD=
-SEED_DEMO_PASSWORD=ChangeMe-CargoTrace-2026
+SEED_DEMO_PASSWORD=replace-with-a-private-password-of-at-least-12-characters
 ```
 
 ### Step 3: Run Migrations & Comprehensive Seeders
@@ -252,9 +252,9 @@ Execute database migrations and populate the Aceh, North Sumatra, and Global dem
 # Run database schema migrations
 php artisan migrate
 
-# Seed base accounts, carriers, locations, and 36 live demo transport fleets
+# Seed base accounts, carriers, locations, and 30 sample shipments
 php artisan db:seed
-php artisan db:seed --class=DemoTransportSeeder
+php artisan db:seed --class=DemoTransportSeeder # adds 36 simulated air, sea, and land shipments
 ```
 
 ### Step 4: Start the Development Server
@@ -267,9 +267,9 @@ Open your browser and navigate to: `http://127.0.0.1:8000`
 
 ---
 
-## Default Demo Credentials
+## Seeded Demo Accounts
 
-All seeded demo accounts use the password specified in `SEED_DEMO_PASSWORD` (default: `ChangeMe-CargoTrace-2026`):
+All seeded demo accounts use the private password set in `SEED_DEMO_PASSWORD`. The value must be at least 12 characters; `.env.example` intentionally leaves it blank, so set it in your local `.env` before running either seeder. Do not use a demo password in a public deployment:
 
 | Role | Email Address | Description |
 |---|---|---|
@@ -285,5 +285,5 @@ All seeded demo accounts use the password specified in `SEED_DEMO_PASSWORD` (def
 
 - **Institution**: Universitas Malikussaleh (Unimal) — Lhokseumawe, Aceh, Indonesia.
 - **Course**: Web Programming 2 (UAS Final Project).
-- **Core Technology Stack**: Laravel 12, MySQL 8, Leaflet.js, OpenStreetMap, Open-Meteo Weather API.
-- **Authorship**: Developed as a verified, high-performance portfolio application adhering to clean architecture, PSR standards, and robust automated engineering practices.
+- **Core Technology Stack**: Laravel 13, PHP 8.3+, MySQL 8, Leaflet.js, OpenStreetMap, Open-Meteo Weather API.
+- **Project approach**: Layered Laravel application with role-based authorization, validation, audit logging, and automated tests.

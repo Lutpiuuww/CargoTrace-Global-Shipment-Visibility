@@ -48,5 +48,6 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
         Route::post('/workspace/users', [WorkspaceController::class, 'saveUser']);
         Route::patch('/workspace/users/{user}', [WorkspaceController::class, 'saveUser'])->whereNumber('user');
         Route::get('/workspace/audits', [WorkspaceController::class, 'audits']);
+        Route::get('/workspace/audits/{audit}', [WorkspaceController::class, 'auditDetail'])->whereNumber('audit');
     });
 });

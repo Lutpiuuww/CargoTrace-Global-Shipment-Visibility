@@ -39,11 +39,11 @@ const opsStatusNames = {
 };
 
 const opsColors = {
-    CREATED: '#64748b',
-    BOOKED: '#0284c7',
-    PICKED_UP: '#0d9488',
-    IN_TRANSIT: '#059669',
-    DELIVERED: '#6366f1'
+    CREATED: '#8DB6BC',
+    BOOKED: '#EAA27C',
+    PICKED_UP: '#E8BBA6',
+    IN_TRANSIT: '#0E8991',
+    DELIVERED: '#0C313A'
 };
 
 const modeNames = {
@@ -53,9 +53,9 @@ const modeNames = {
 };
 
 const modeColors = {
-    AIR: '#0284c7',
-    SEA: '#0d9488',
-    LAND: '#d97706'
+    AIR: '#0E8991',
+    SEA: '#0C313A',
+    LAND: '#EAA27C'
 };
 
 const vehicleShapes = {
@@ -92,6 +92,7 @@ dashboard = async function () {
     const [summary, operations] = await Promise.all([api('/workspace/summary'), api('/workspace/operations')]);
     const data = summary.data, ops = operations.data;
     const shipments = ops.shipments || [];
+    window.scrollTo(0, 0);
 
     document.getElementById('nav-unread').textContent = data.unread_notifications ? '(' + data.unread_notifications + ')' : '';
 
@@ -105,247 +106,134 @@ dashboard = async function () {
 
 function renderCustomerDashboard(data, ops, shipments) {
     window.currentCustomerShipments = shipments;
-    const totalShipments = Number(data.shipments || shipments.length || 0);
-    const inTransitCount = Number(data.in_transit || 0);
-    const deliveredCount = Number(data.delivered || 0);
-    const delayedCount = Number(data.delayed || 0);
-    const openExceptionsCount = Number(data.open_exceptions || 0);
-    const totalValuation = shipments.reduce((sum, s) => sum + Number(s.total_declared_value || 0), 0) || Number(data.total_cargo_value || 0);
-    const onTimeRate = totalShipments > 0 ? Math.round(((totalShipments - delayedCount) / totalShipments) * 100) : 100;
-
-    const airCount = shipments.filter(s => s.transport_mode === 'AIR').length;
-    const seaCount = shipments.filter(s => s.transport_mode === 'SEA').length;
-    const landCount = shipments.filter(s => s.transport_mode === 'LAND').length;
-
-    // Collect recent timeline updates across customer shipments
-    const recentMilestones = [];
-    shipments.forEach(s => {
-        (s.trackingEvents || []).forEach(evt => {
-            recentMilestones.push({
-                shipmentId: s.id,
-                shipmentNumber: s.number,
-                cargo: s.cargo_type,
-                eventType: evt.event_type,
-                occurredAt: evt.occurred_at,
-                location: evt.location?.name,
-                desc: evt.description
-            });
-        });
-    });
-    recentMilestones.sort((a, b) => new Date(b.occurredAt) - new Date(a.occurredAt));
-
-    content.innerHTML = '<div class="dashboard-wrap">' +
-        // Customer Welcome Header
-        '<div class="customer-portal-header">' +
-            '<div>' +
-                '<div class="customer-badge-row">' +
-                    '<span class="customer-portal-badge">Portal Pelacakan Pelanggan</span>' +
-                    '<span class="customer-user-badge">Akun: ' + e(user.name) + '</span>' +
-                '</div>' +
-                '<h1>Halo, ' + e(user.name) + '</h1>' +
-                '<p class="customer-portal-subtitle">Visibilitas kargo pribadi Anda. Pantau posisi live armada, jadwal tiba (ETA), rute transit Aceh, Sumut & Global, serta nilai proteksi muatan barang.</p>' +
-            '</div>' +
-            '<div class="customer-header-actions">' +
-                '<button class="button primary live-map-btn" data-view="map">' +
-                    '<span class="live-indicator"></span>' +
-                    '<span>Peta Pelacakan Kiriman (' + totalShipments + ' Armada)</span>' +
-                '</button>' +
-                '<button class="button subtle" data-view="shipments">Daftar Kiriman Saya</button>' +
-            '</div>' +
-        '</div>' +
-
-        // 5 Customer-Centric KPI Cards
-        '<div class="dashboard-kpis">' +
-            '<div class="kpi-card">' +
-                '<div class="kpi-label">Total Kiriman Saya</div>' +
-                '<div class="kpi-value">' + money(totalShipments) + '</div>' +
-                '<div class="kpi-context">Pesanan kargo aktif Anda</div>' +
-            '</div>' +
-            '<div class="kpi-card highlight-transit">' +
-                '<div class="kpi-label">Dalam Perjalanan</div>' +
-                '<div class="kpi-value">' + money(inTransitCount) + '</div>' +
-                '<div class="kpi-context">' + airCount + ' Udara · ' + seaCount + ' Laut · ' + landCount + ' Darat</div>' +
-            '</div>' +
-            '<div class="kpi-card highlight-ontime">' +
-                '<div class="kpi-label">Terkirim Sukses</div>' +
-                '<div class="kpi-value">' + money(deliveredCount) + '</div>' +
-                '<div class="kpi-context">Telah sampai di tujuan akhir</div>' +
-            '</div>' +
-            '<div class="kpi-card highlight-val">' +
-                '<div class="kpi-label">Total Nilai Kargo Anda</div>' +
-                '<div class="kpi-value">' + formatRupiah(totalValuation) + '</div>' +
-                '<div class="kpi-context">Nilai komoditas terproteksi</div>' +
-            '</div>' +
-            '<div class="kpi-card ' + (delayedCount > 0 ? 'highlight-alert' : '') + '">' +
-                '<div class="kpi-label">Kendala Cuaca / Delay</div>' +
-                '<div class="kpi-value">' + (delayedCount > 0 ? money(delayedCount) + ' Delays' : '0 Kendala') + '</div>' +
-                '<div class="kpi-context">' + (delayedCount > 0 ? (openExceptionsCount + ' catatan investigasi') : 'Seluruh kiriman tepat waktu') + '</div>' +
-            '</div>' +
-        '</div>' +
-
-        // Clean Minimalist Map Toolbar (Identical to admin: mode filters, regional focus, tile switchers, search)
-        '<div class="map-toolbar customer-map-toolbar" role="toolbar" aria-label="Kontrol Peta Pelacakan">' +
-            '<div class="map-toolbar-row primary-controls">' +
-                '<div class="toolbar-group">' +
-                    '<span class="toolbar-label">Moda:</span>' +
-                    '<div class="button-group mode-group" role="group">' +
-                        '<button type="button" class="tool-btn mode-filter active" data-mode="ALL">Semua (' + shipments.length + ')</button>' +
-                        '<button type="button" class="tool-btn mode-filter" data-mode="AIR"><span class="mode-dot air"></span>Udara (' + airCount + ')</button>' +
-                        '<button type="button" class="tool-btn mode-filter" data-mode="SEA"><span class="mode-dot sea"></span>Laut (' + seaCount + ')</button>' +
-                        '<button type="button" class="tool-btn mode-filter" data-mode="LAND"><span class="mode-dot land"></span>Darat (' + landCount + ')</button>' +
-                    '</div>' +
-                '</div>' +
-
-                '<div class="toolbar-group">' +
-                    '<span class="toolbar-label">Fokus Wilayah:</span>' +
-                    '<div class="button-group region-group">' +
-                        '<button type="button" class="tool-btn quick-view-btn" data-region="aceh">Aceh & Unimal</button>' +
-                        '<button type="button" class="tool-btn quick-view-btn" data-region="sumut">Sumatera Utara</button>' +
-                        '<button type="button" class="tool-btn quick-view-btn" data-region="global">Seluruh Dunia</button>' +
-                    '</div>' +
-                '</div>' +
-            '</div>' +
-
-            '<div class="map-toolbar-row secondary-controls">' +
-                '<div class="toolbar-group">' +
-                    '<span class="toolbar-label">Peta:</span>' +
-                    '<div class="button-group tile-group">' +
-                        '<button type="button" class="tool-btn tile-btn ' + (currentTileKey === 'osm_standard' ? 'active' : '') + '" data-tile="osm_standard">OpenStreetMap</button>' +
-                        '<button type="button" class="tool-btn tile-btn ' + (currentTileKey === 'osm_hot' ? 'active' : '') + '" data-tile="osm_hot">OSM Cerah</button>' +
-                        '<button type="button" class="tool-btn tile-btn ' + (currentTileKey === 'esri_gray' ? 'active' : '') + '" data-tile="esri_gray">Kanvas Abu-abu</button>' +
-                    '</div>' +
-                '</div>' +
-
-                '<div class="toolbar-group search-group">' +
-                    '<div class="map-search-wrap">' +
-                        '<input type="text" id="map-search-input" class="map-search-field" placeholder="Cari kargo atau nomor resi Anda...">' +
-                        '<button type="button" id="map-search-clear" class="map-search-clear" title="Hapus pencarian">×</button>' +
-                    '</div>' +
-                '</div>' +
-            '</div>' +
-        '</div>' +
-
-        // Customer Live OpenStreetMap Card (Identical Leaflet OSM engine, strictly scoped to this customer\'s cargo)
-        '<div class="ops-map-card">' +
-            '<div class="ops-map" id="operations-map" aria-label="Peta Pelacakan Kargo Anda"></div>' +
-            '<div class="map-source" id="map-source">Basis data OpenStreetMap · Menampilkan ' + shipments.length + ' armada kargo milik Anda yang bergerak secara live.</div>' +
-        '</div>' +
-
-        // Active Shipments Showcase Panel
-        '<section class="customer-showcase-panel">' +
-            '<div class="customer-showcase-head">' +
-                '<div>' +
-                    '<h2>Daftar Kargo & Paket Kiriman Anda</h2>' +
-                    '<p class="muted">Klik nomor pengiriman atau tombol lacak rincian untuk membuka rute, status cuaca, dan timeline.</p>' +
-                '</div>' +
-                '<div class="customer-filter-tabs">' +
-                    '<button type="button" class="cust-tab-btn active" data-cust-filter="ALL">Semua (' + shipments.length + ')</button>' +
-                    '<button type="button" class="cust-tab-btn" data-cust-filter="IN_TRANSIT">Dalam Perjalanan (' + inTransitCount + ')</button>' +
-                    '<button type="button" class="cust-tab-btn" data-cust-filter="DELIVERED">Terkirim (' + deliveredCount + ')</button>' +
-                    '<button type="button" class="cust-tab-btn" data-cust-filter="DELAYED">Ada Kendala (' + delayedCount + ')</button>' +
-                '</div>' +
-            '</div>' +
-            '<div class="customer-shipments-container" id="cust-shipments-list">' +
-                renderCustomerShipmentCards(shipments) +
-            '</div>' +
-        '</section>' +
-
-        // Bottom Section: Recent Milestones & Service Assurance
-        '<div class="customer-bottom-grid">' +
-            '<section class="panel customer-milestones-panel">' +
-                '<div class="panel-head">' +
-                    '<h2>Pembaruan Posisi & Checkpoint Terkini</h2>' +
-                    '<span class="chart-tag">Log Perjalanan</span>' +
-                '</div>' +
-                (recentMilestones.length ? '<ol class="customer-milestone-list">' +
-                    recentMilestones.slice(0, 5).map(item => {
-                        return '<li>' +
-                            '<div class="ms-head">' +
-                                '<strong>' + e(item.eventType.replaceAll('_', ' ')) + '</strong>' +
-                                '<button class="button subtle mono mini" data-open="' + item.shipmentId + '">' + e(item.shipmentNumber) + '</button>' +
-                            '</div>' +
-                            '<div class="ms-meta">' + e(date(item.occurredAt)) + (item.location ? ' · ' + e(item.location) : '') + '</div>' +
-                            '<p class="ms-desc">' + e(item.desc || ('Muatan ' + item.cargo + ' tiba di titik transit.')) + '</p>' +
-                        '</li>';
-                    }).join('') +
-                '</ol>' : '<div class="empty-mini">Pembaruan checkpoint akan tampil saat armada mulai bergerak.</div>') +
+    const total = Number(data.shipments ?? shipments.length);
+    const transit = Number(data.in_transit || 0), delivered = Number(data.delivered || 0);
+    const waiting = Math.max(0, total - transit - delivered);
+    const delayed = Number(data.delayed || 0), issues = Number(data.open_exceptions || 0);
+    const valuation = Number(data.total_cargo_value ?? shipments.reduce((sum, item) => sum + Number(item.total_declared_value || 0), 0));
+    const recent = shipments.filter(item => item.latest_event_at).sort((a, b) => new Date(b.latest_event_at) - new Date(a.latest_event_at)).slice(0, 3);
+    const stat = (kind, label, value, note) => '<button type="button" class="client-stat" data-kpi="' + kind + '"><span>' + label + '</span><strong>' + money(value) + '</strong><small>' + note + '</small></button>';
+    content.innerHTML = '<div class="dashboard-wrap client-portal">' +
+        '<div class="dashboard-intro client-intro">' +
+            '<section class="customer-portal-header client-hero" aria-labelledby="client-title">' +
+                '<img class="customer-hero-image" src="/images/cargotrace-hero.webp" width="1672" height="941" fetchpriority="high" alt="Pengiriman melalui darat, laut, dan udara">' +
+                '<div class="customer-hero-copy"><span class="client-eyebrow">CARGOTRACE / PORTAL PELANGGAN</span><h1 id="client-title">Setiap perjalanan.<br><em>Dalam pandangan.</em></h1><p class="customer-portal-subtitle">Selamat datang, ' + e(user.name) + '.<br>Pantau kiriman Anda, dari keberangkatan hingga tiba.</p></div>' +
+                '<div class="customer-header-actions"><button type="button" class="button primary" data-view="shipments">Lihat kiriman saya</button><button type="button" class="button subtle" data-view="map">Buka peta pelacakan</button></div>' +
             '</section>' +
-
-            '<section class="panel customer-assurance-panel">' +
-                '<div class="panel-head">' +
-                    '<h2>Jaminan & Standar Layanan Pengiriman</h2>' +
-                    '<span class="chart-tag">Layanan CargoTrace</span>' +
-                '</div>' +
-                '<div class="assurance-list">' +
-                    '<div class="assurance-item">' +
-                        '<div class="assurance-title">Transparansi Nilai Deklarasi</div>' +
-                        '<p>Setiap komoditas yang Anda kirimkan terdaftar dengan nominal valuasi resmi untuk jaminan proteksi dan asuransi transit hingga tiba di tujuan.</p>' +
-                    '</div>' +
-                    '<div class="assurance-item">' +
-                        '<div class="assurance-title">Radar Cuaca Maritim & Penerbangan Otomatis</div>' +
-                        '<p>Sistem CargoTrace secara otomatis mengintegrasikan sensor cuaca global untuk memitigasi potensi badai, gelombang tinggi Selat Malaka, dan kabut.</p>' +
-                    '</div>' +
-                    '<div class="assurance-item">' +
-                        '<div class="assurance-title">Bantuan Operasional Logistik 24/7</div>' +
-                        '<p>Butuh penyesuaian penerima, pergudangan transit di Krueng Geukueh atau Belawan, atau jadwal khusus? Tim operator kami siap berkoordinasi langsung.</p>' +
-                    '</div>' +
-                '</div>' +
-            '</section>' +
+            '<section class="customer-journey-panel client-film" aria-labelledby="customer-journey-title"><div class="customer-journey-copy"><span class="client-eyebrow">01 / PERJALANAN KARGO</span><h2 id="customer-journey-title">Jarak berbeda.<br> Tujuan yang sama.</h2><p>Mengenal perjalanan kargo melalui jalur darat, laut, dan udara.</p><span class="client-film-caption">Film CargoTrace · 20 detik</span></div><div class="customer-journey-media"><video data-journey controls playsinline preload="metadata" width="1280" height="720" poster="/images/cargotrace-journey-poster.webp" aria-label="Film perjalanan kargo CargoTrace"><source src="/videos/cargo-journey-hd-audio.mp4" type="video/mp4">Browser Anda belum mendukung video.</video></div></section>' +
         '</div>' +
-    '</div>';
-
-    initializeOperationsMap(shipments);
+        '<section class="client-overview" aria-labelledby="client-overview-title"><div class="client-section-head"><div><span class="client-eyebrow">02 / RINGKASAN</span><h2 id="client-overview-title">Sekilas perjalanan Anda.</h2></div><button type="button" class="client-text-action" data-kpi="all">' + money(total) + ' kiriman terdaftar</button></div><div class="client-stats">' +
+            stat('not_started', 'Belum berangkat', waiting, 'Menunggu tahap perjalanan') + stat('in_transit', 'Dalam perjalanan', transit, 'Menuju lokasi tujuan') + stat('delivered', 'Telah tiba', delivered, 'Pengiriman selesai') + stat('delayed', 'ETA terlambat', delayed, 'Perkiraan tiba melewati jadwal') +
+        '</div><div class="client-account-line"><button type="button" data-kpi="value"><span>Nilai kargo tercatat</span><strong>' + e(formatRupiah(valuation)) + '</strong></button><button type="button" data-kpi="exceptions"><span>Kendala aktif</span><strong>' + money(issues) + '</strong></button></div></section>' +
+        '<section class="customer-showcase-panel client-shipments" aria-labelledby="client-shipments-title"><div class="customer-showcase-head"><div><span class="client-eyebrow">03 / KIRIMAN</span><h2 id="client-shipments-title">Rincian yang Anda perlukan.</h2><p>Pilih kiriman untuk melihat rute dan riwayat perjalanan.</p></div><div class="customer-filter-tabs" role="group" aria-label="Filter kiriman">' +
+            [['ALL','Semua',total],['IN_TRANSIT','Dalam perjalanan',transit],['DELIVERED','Terkirim',delivered],['DELAYED','Terlambat',delayed]].map(([key,label,count],i)=>'<button type="button" class="cust-tab-btn'+(i===0?' active':'')+'" aria-pressed="'+(i===0)+'" data-cust-filter="'+key+'">'+label+' <span>'+money(count)+'</span></button>').join('') +
+        '</div></div><div id="cust-shipments-list">' + renderCustomerShipmentList(shipments) + '</div></section>' +
+        '<div class="client-support-grid"><section class="client-updates" aria-labelledby="client-updates-title"><div class="client-section-head"><div><span class="client-eyebrow">04 / PEMBARUAN</span><h2 id="client-updates-title">Kabar dari perjalanan.</h2></div><button type="button" class="client-text-action" data-view="notifications">Notifikasi</button></div>' +
+            (recent.length ? '<ol class="client-event-list">' + recent.map(item => '<li><button type="button" data-open="'+e(item.id)+'"><span class="client-event-meta"><strong class="mono">'+e(item.number)+'</strong><time datetime="'+e(item.latest_event_at)+'">'+e(date(item.latest_event_at))+'</time></span><strong>'+e(({IN_TRANSIT:'Dalam perjalanan',DELIVERED:'Tiba di tujuan',PICKED_UP:'Kiriman dijemput',BOOKED:'Keberangkatan dijadwalkan',ARRIVED:'Tiba di titik perjalanan',DEPARTED:'Berangkat dari titik perjalanan'})[item.latest_event_type] || String(item.latest_event_type || 'Pembaruan perjalanan').replaceAll('_',' '))+'</strong><span>'+e(item.latest_event_location || item.latest_event_description || 'Pembaruan tercatat pada kiriman ini.')+'</span></button></li>').join('')+'</ol>' : '<p class="client-empty">Belum ada pembaruan perjalanan. Catatan terbaru akan tampil setelah pembaruan kiriman diterima.</p>') +
+        '</section><section class="client-guide" aria-labelledby="client-guide-title"><span class="client-eyebrow">TENTANG PELACAKAN</span><h2 id="client-guide-title">Informasi yang jelas.<br>Keputusan lebih tenang.</h2><p>Posisi terakhir mengacu pada pembaruan yang tercatat. Waktu tiba dapat berubah mengikuti kondisi perjalanan.</p><dl><div><dt>Posisi kiriman</dt><dd>Lokasi terakhir dan riwayat tersedia di rincian.</dd></div><div><dt>Perkiraan tiba</dt><dd>Bandingkan ETA terbaru dengan jadwal pengiriman.</dd></div></dl><button type="button" class="button" data-view="map">Jelajahi peta pelacakan</button></section></div>' +
+        '<footer class="client-footer"><strong>CargoTrace</strong><span>Darat. Laut. Udara.</span></footer></div>';
 }
 
-function renderCustomerShipmentCards(list) {
-    if (!list || !list.length) {
-        return '<div class="empty-customer-box">Tidak ada kiriman kargo yang sesuai dengan filter ini.</div>';
-    }
-    return '<div class="customer-cards-grid">' + list.map(s => {
-        const mode = s.transport_mode || 'LAND';
-        const modeColor = modeColors[mode] || '#0284c7';
-        const isDelayed = Boolean(s.is_delayed || (s.delay && s.delay.is_delayed));
-        const delayHours = s.delay_hours || (s.delay ? s.delay.delay_hours : 0);
-        const activeExc = (s.active_exceptions && s.active_exceptions.length) ? s.active_exceptions[0] : null;
+function renderCustomerShipmentList(list) {
+    if (!list?.length) return '<div class="empty-customer-box">Tidak ada kiriman yang sesuai dengan filter ini.</div>';
+    const modes = { AIR: 'Udara', SEA: 'Laut', LAND: 'Darat' };
+    return '<table class="customer-shipment-list"><caption class="sr-only">Kiriman Anda beserta rute, status, dan estimasi tiba</caption><thead><tr><th scope="col">Kiriman</th><th scope="col">Asal</th><th scope="col">Tujuan</th><th scope="col">Status</th><th scope="col">Estimasi tiba</th><th scope="col"><span class="sr-only">Rincian</span></th></tr></thead><tbody>' + list.map(s => {
+        const delayed = Boolean(s.is_delayed || s.delay?.is_delayed);
+        const hours = Number(s.delay_hours || s.delay?.delay_hours || 0);
+        const issue = s.active_exception || s.active_exceptions?.[0];
+        const status = opsStatusNames[s.status] || String(s.status || 'Belum tercatat').replaceAll('_', ' ');
+        return '<tr>' +
+            '<td class="shipment-info"><div class="shipment-identity"><button type="button" class="shipment-number" data-open="' + e(s.id) + '">' + e(s.number) + '</button><span class="shipment-mode">' + e(modes[s.transport_mode] || 'Moda belum tercatat') + '</span></div><span class="shipment-cargo">' + e(s.cargo_type || s.commodity || 'Muatan belum dicatat') + '</span></td>' +
+            '<td data-label="Asal">' + e(s.origin_city || s.origin || 'Belum dicatat') + '</td>' +
+            '<td data-label="Tujuan">' + e(s.destination_city || s.destination || 'Belum dicatat') + '</td>' +
+            '<td data-label="Status"><span class="shipment-status status-' + e(s.status) + '">' + e(status) + '</span>' + (delayed ? '<small class="shipment-delay">ETA terlambat' + (hours > 0 ? ' ' + e(hours) + ' jam' : '') + '</small>' : issue ? '<small class="shipment-delay">Kendala tercatat</small>' : '') + '</td>' +
+            '<td data-label="Estimasi tiba">' + e(date(s.eta_at || s.expected_arrival_at)) + '</td>' +
+            '<td class="shipment-action"><button type="button" class="shipment-detail-link" data-open="' + e(s.id) + '" aria-label="Lihat rincian ' + e(s.number) + '">Rincian</button></td>' +
+        '</tr>';
+    }).join('') + '</tbody></table>';
+}
 
-        return '<div class="cust-cargo-card ' + (isDelayed ? 'has-delay' : '') + '">' +
-            '<div class="cust-card-top">' +
-                '<div class="cust-card-id">' +
-                    '<button class="button subtle mono bold" data-open="' + s.id + '">' + e(s.number) + '</button>' +
-                    '<span class="cust-mode-pill" style="border-color:' + modeColor + ';color:' + modeColor + '">' +
-                        modeNames[mode] +
-                    '</span>' +
-                '</div>' +
-                '<div class="cust-card-badges">' +
-                    badge(s.status) +
-                    (isDelayed ? '<span class="badge ' + (s.delay_severity || 'HIGH') + '">Delay ' + (delayHours ? '+' + delayHours + 'j' : '') + '</span>' : '<span class="badge DELIVERED">Tepat Waktu</span>') +
-                '</div>' +
-            '</div>' +
-            '<div class="cust-card-body">' +
-                '<div class="cust-commodity-name">' + e(s.cargo_type) + '</div>' +
-                '<div class="cust-route-row">' +
-                    '<div class="cust-point origin">' +
-                        '<span class="point-dot origin-dot"></span>' +
-                        '<div><strong>' + e(s.origin_city || s.origin) + '</strong><small>' + e(s.origin) + '</small></div>' +
-                    '</div>' +
-                    '<div class="cust-route-arrow">&rarr;</div>' +
-                    '<div class="cust-point dest">' +
-                        '<span class="point-dot dest-dot"></span>' +
-                        '<div><strong>' + e(s.destination_city || s.destination) + '</strong><small>' + e(s.destination) + '</small></div>' +
-                    '</div>' +
-                '</div>' +
-                '<div class="cust-details-grid">' +
-                    '<div><span class="cust-det-label">Pengangkut:</span><strong>' + e(s.carrier || 'CargoTrace Logistics') + '</strong></div>' +
-                    '<div><span class="cust-det-label">Valuasi Deklarasi:</span><strong class="cust-val-highlight">' + formatRupiah(s.total_declared_value) + '</strong></div>' +
-                    '<div><span class="cust-det-label">Estimasi Tiba (ETA):</span><span>' + date(s.eta_at || s.expected_arrival_at) + '</span></div>' +
-                '</div>' +
-                (activeExc ? '<div class="cust-exception-alert"><span class="alert-icon-clean">!</span><div><strong>Kendala Perjalanan:</strong> ' + e(activeExc.description || activeExc.type.replaceAll('_', ' ')) + '</div></div>' : '') +
-            '</div>' +
-            '<div class="cust-card-foot">' +
-                '<button class="button primary small-button" data-open="' + s.id + '">Lacak Rincian & Peta &rarr;</button>' +
-            '</div>' +
-        '</div>';
-    }).join('') + '</div>';
+function renderCargoSummary(shipments) {
+    const groups = new Map();
+    shipments.forEach(item => {
+        const name = (item.commodity || item.cargo_type || 'Muatan').replace(/\s*\(Muatan Utama\)$/i, '');
+        if (!groups.has(name)) groups.set(name, { items: [], value: 0 });
+        const group = groups.get(name); group.items.push(item); group.value += Number(item.total_declared_value || 0);
+    });
+    return Array.from(groups).slice(0, 3).map(([name, group]) =>
+        '<details class="cargo-summary-group"><summary><span><strong>' + e(name) + '</strong><small>' + group.items.length + ' kiriman</small></span><span class="cargo-summary-value">' + formatRupiah(group.value) + '</span></summary><div class="cargo-summary-items">' + group.items.map(item => '<button class="button subtle mono" data-open="' + e(item.id) + '">' + e(item.number) + '</button>').join('') + '</div></details>'
+    ).join('') || '<p class="muted">Belum ada muatan tercatat.</p>';
+}
+
+function renderExceptionSummary(exceptions) {
+    const severityNames = { HIGH: 'Tinggi', MEDIUM: 'Sedang', LOW: 'Rendah' };
+    return exceptions.filter(item => item.status !== 'RESOLVED').slice(0, 3).map(item =>
+        '<button type="button" class="exception-summary-row" data-exception="' + e(item.id) + '"><span class="exception-summary-head"><strong class="mono">' + e(item.shipment_number || 'Pengiriman') + '</strong><span class="severity-text severity-' + e(item.severity) + '">' + e(severityNames[item.severity] || item.severity) + '</span></span><span class="exception-summary-description">' + e(item.description || item.type.replaceAll('_', ' ')) + '</span><small>' + e(date(item.detected_at)) + '</small></button>'
+    ).join('') || '<p class="muted">Tidak ada kendala aktif.</p>';
+}
+
+let visibleDetailStatus = null;
+let visibleDetailEventId = null;
+let detailRefreshInProgress = false;
+setInterval(async () => {
+    if (document.hidden || !state.shipment || detailRefreshInProgress || document.querySelector('dialog[open]') || document.activeElement?.closest('#status-form')) return;
+    const shipmentId = state.shipment;
+    detailRefreshInProgress = true;
+    try {
+        const [shipment, map] = await Promise.all([
+            api('/shipments/' + shipmentId),
+            api('/shipments/' + shipmentId + '/map')
+        ]);
+        if (state.shipment !== shipmentId) return;
+        const eventId = map.data?.latest_position?.event_id ?? null;
+        if (shipment.data.status !== visibleDetailStatus || eventId !== visibleDetailEventId) {
+            const scrollY = window.scrollY;
+            await shipmentDetail(shipmentId);
+            window.scrollTo(0, scrollY);
+        }
+    } catch (_) {
+        // A temporary connection failure keeps the last confirmed status visible.
+    } finally {
+        detailRefreshInProgress = false;
+    }
+}, 30000);
+setInterval(async () => {
+    if (document.hidden || state.view !== 'map' || state.shipment || !operationsMap || !content.contains(operationsMap.getContainer())) return;
+    try {
+        const response = await api('/workspace/operations');
+        if (state.view !== 'map' || !operationsMap || !content.contains(operationsMap.getContainer())) return;
+        const updated = new Map((response.data.shipments || []).map(item => [String(item.id), item]));
+        for (const entry of allShipmentEntries) {
+            if (!entry.shipment) continue;
+            const shipment = updated.get(String(entry.shipment.id));
+            if (!shipment) continue;
+            const lat = Number(shipment.latitude), lng = Number(shipment.longitude);
+            if (Number.isFinite(lat) && Number.isFinite(lng)) entry.marker.setLatLng([lat, lng]);
+            entry.marker.setPopupContent(shipmentPopup(shipment));
+            entry.shipment = shipment;
+        }
+    } catch (_) {
+        // Keep the last confirmed positions until the connection recovers.
+    }
+}, 30000);
+function renderShipmentJourney(shipment) {
+    visibleDetailStatus = shipment.status;
+    const stages = [['CREATED','Dicatat'],['BOOKED','Dijadwalkan'],['PICKED_UP','Dijemput'],['IN_TRANSIT','Dalam perjalanan'],['DELIVERED','Terkirim']];
+    const index = stages.findIndex(([key]) => key === shipment.status);
+    const mode = ({AIR:'Udara',SEA:'Laut',LAND:'Darat'})[shipment.transport_mode] || 'Moda belum tercatat';
+    return '<section class="journey-overview" aria-labelledby="journey-stage-title"><div class="journey-overview-head"><div><span class="mega-overline">PERJALANAN KIRIMAN</span><h2 id="journey-stage-title">'+e(shipment.origin?.city || shipment.origin?.name || 'Asal belum dicatat')+' <span>ke</span> '+e(shipment.destination?.city || shipment.destination?.name || 'Tujuan belum dicatat')+'</h2></div><span class="journey-mode">'+e(mode)+'</span></div><ol class="journey-stages">'+stages.map(([key,label],i)=>'<li class="'+(i<index?'completed':i===index?'current':'pending')+'"'+(i===index?' aria-current="step"':'')+'><span class="journey-step-index">'+String(i+1).padStart(2,'0')+'</span><span>'+label+'</span>'+(i===index?'<small>Status tercatat</small>':'')+'</li>').join('')+'</ol></section>';
+}
+
+function renderPriorityDesk(exceptions, userRole) {
+    const severity = {HIGH:0,MEDIUM:1,LOW:2};
+    const active = exceptions.filter(item => item.status !== 'RESOLVED');
+    const priority = [...active].sort((a,b)=>(severity[a.severity] ?? 3)-(severity[b.severity] ?? 3) || new Date(b.detected_at)-new Date(a.detected_at)).slice(0,3);
+    return '<section class="priority-desk"><div class="priority-desk-intro"><span class="mega-overline">'+(userRole==='ADMINISTRATOR'?'PENGAWASAN':'TINDAK LANJUT')+'</span><h2>Perhatian berikutnya.</h2><p>'+active.length+' kendala aktif pada data yang dimuat.</p><button class="button subtle" data-view="exceptions">Lihat semua kendala</button></div><div class="priority-desk-list">'+(priority.length?priority.map(item=>'<button type="button" class="priority-item" data-exception="'+e(item.id)+'"><span class="priority-item-top"><strong class="mono">'+e(item.shipment_number)+'</strong><span class="severity-text severity-'+e(item.severity)+'">'+e(({HIGH:'Tinggi',MEDIUM:'Sedang',LOW:'Rendah'})[item.severity]||item.severity)+'</span></span><span>'+e(item.description||String(item.type).replaceAll('_',' '))+'</span><small>'+e(date(item.detected_at))+'</small></button>').join(''):'<p class="muted">Tidak ada kendala aktif yang membutuhkan tindak lanjut.</p>')+'</div></section>';
+}
+
+function renderStaffActivity(shipments) {
+    const recent = shipments.filter(item => item.latest_event_at).sort((a,b)=>new Date(b.latest_event_at)-new Date(a.latest_event_at)).slice(0,3);
+    return recent.map(item=>'<button type="button" class="priority-item" data-open="'+e(item.id)+'"><span class="priority-item-top"><strong class="mono">'+e(item.number)+'</strong><small>'+e(date(item.latest_event_at))+'</small></span><span>'+e(item.latest_event_location || item.latest_event_description || 'Pembaruan perjalanan tercatat')+'</span></button>').join('') || '<p class="muted">Belum ada pembaruan perjalanan.</p>';
 }
 
 function renderStaffDashboard(data, ops, shipments, userRole) {
@@ -356,7 +244,7 @@ function renderStaffDashboard(data, ops, shipments, userRole) {
     const openExceptionsCount = Number(data.open_exceptions || 0);
 
     const onTimeRate = totalShipments > 0 ? Math.round(((totalShipments - delayedCount) / totalShipments) * 100) : 100;
-    const totalValuation = shipments.reduce((sum, s) => sum + Number(s.total_declared_value || 0), 0) || Number(data.total_cargo_value || 0);
+    const totalValuation = Number(data.total_cargo_value ?? shipments.reduce((sum, s) => sum + Number(s.total_declared_value || 0), 0));
 
     const airCount = shipments.filter(s => s.transport_mode === 'AIR').length;
     const seaCount = shipments.filter(s => s.transport_mode === 'SEA').length;
@@ -364,7 +252,9 @@ function renderStaffDashboard(data, ops, shipments, userRole) {
 
     const isAdmin = userRole === 'ADMINISTRATOR';
 
-    content.innerHTML = '<div class="dashboard-wrap">' +
+    content.innerHTML = '<div class="dashboard-wrap staff-premium">' +
+        '<div class="dashboard-intro">' +
+        '<section class="staff-visual-banner"><img src="/images/cargotrace-hero.webp" alt="Jaringan transportasi darat, laut, dan udara"><div><span class="mega-overline">CARGOTRACE / GLOBAL LOGISTICS</span><h2>Jangkauan luas.<br><em>Kendali menyeluruh.</em></h2><p>Setiap perjalanan tercatat. Setiap langkah lebih terarah.</p></div></section>' +
         // Top Clean Header
         '<div class="dashboard-header">' +
             '<div>' +
@@ -376,167 +266,86 @@ function renderStaffDashboard(data, ops, shipments, userRole) {
                 '</p>' +
             '</div>' +
             '<div class="dashboard-actions">' +
-                (isAdmin
-                    ? '<button class="button subtle" data-view="users">Akun Pengguna</button>' +
-                      '<button class="button subtle" data-view="settings">Ambang SLA</button>' +
-                      '<button class="button subtle" data-view="audits">Log Audit</button>'
-                    : '<button class="button primary" data-action="shipment-new">+ Buat Pengiriman</button>' +
-                      '<button class="button subtle" data-view="exceptions">Pengecualian (' + ops.exceptions.length + ')</button>'
-                ) +
+                (!isAdmin ? '<button class="button primary" data-action="shipment-new">Buat pengiriman</button>' : '') +
                 '<button class="button primary live-map-btn" data-view="map">' +
-                    '<span class="live-indicator"></span>' +
-                    '<span>Buka Peta Global Live (' + totalShipments + ' Armada)</span>' +
+                    '<span>Buka peta global (' + totalShipments + ' pengiriman)</span>' +
                 '</button>' +
             '</div>' +
         '</div>' +
 
-        // 5 Executive Minimalist KPI Cards
-        '<div class="dashboard-kpis">' +
-            '<div class="kpi-card">' +
-                '<div class="kpi-label">Total Pengiriman</div>' +
-                '<div class="kpi-value">' + money(totalShipments) + '</div>' +
-                '<div class="kpi-context">Kargo aktif terdata di sistem</div>' +
-            '</div>' +
-            '<div class="kpi-card highlight-transit">' +
-                '<div class="kpi-label">Dalam Perjalanan</div>' +
-                '<div class="kpi-value">' + money(inTransitCount) + '</div>' +
-                '<div class="kpi-context">' + airCount + ' Udara · ' + seaCount + ' Laut · ' + landCount + ' Darat</div>' +
-            '</div>' +
-            '<div class="kpi-card highlight-ontime">' +
-                '<div class="kpi-label">Ketepatan Waktu</div>' +
-                '<div class="kpi-value">' + onTimeRate + '%</div>' +
-                '<div class="kpi-context">' + (totalShipments - delayedCount) + ' armada on-schedule</div>' +
-            '</div>' +
-            '<div class="kpi-card highlight-val">' +
-                '<div class="kpi-label">Total Valuasi Kargo</div>' +
-                '<div class="kpi-value">' + formatRupiah(totalValuation) + '</div>' +
-                '<div class="kpi-context">Batu bara, kopi Gayo, CPO, pupuk PIM</div>' +
-            '</div>' +
-            '<div class="kpi-card ' + (delayedCount > 0 ? 'highlight-alert' : '') + '">' +
-                '<div class="kpi-label">Kendala Cuaca / Delay</div>' +
-                '<div class="kpi-value">' + money(delayedCount) + ' Delays</div>' +
-                '<div class="kpi-context">' + openExceptionsCount + ' anomali investigasi</div>' +
-            '</div>' +
+        '<section class="customer-journey-panel" aria-label="Perjalanan kargo"><div class="customer-journey-copy"><span class="mega-overline">PERJALANAN KARGO</span><h2>Darat. Laut.<br><em>Tanpa batas pandang.</em></h2><p>Perjalanan kiriman melalui jaringan transportasi darat, laut, dan udara.</p></div><div class="customer-journey-media"><video data-journey controls playsinline preload="metadata" width="1280" height="720" poster="/images/cargotrace-journey-poster.webp" aria-label="Perjalanan pengiriman multimoda"><source src="/videos/cargo-journey-hd-audio.mp4" type="video/mp4">Browser Anda belum mendukung video.</video></div></section>' +
+
         '</div>' +
 
-        // 2x2 Grid of Elegant Analytical Charts
-        '<div class="analytics-grid">' +
-            '<div class="chart-panel">' +
-                '<div class="chart-panel-head">' +
-                    '<h2>Distribusi Status Pengiriman</h2>' +
-                    '<span class="chart-tag">Siklus Hidup Kargo</span>' +
-                '</div>' +
-                '<div class="chart-container">' +
-                    '<canvas id="chart-status"></canvas>' +
-                '</div>' +
-            '</div>' +
-            '<div class="chart-panel">' +
-                '<div class="chart-panel-head">' +
-                    '<h2>Sebaran Moda Transportasi</h2>' +
-                    '<span class="chart-tag">Multi-Moda Global</span>' +
-                '</div>' +
-                '<div class="chart-container">' +
-                    '<canvas id="chart-modes"></canvas>' +
-                '</div>' +
-            '</div>' +
-            '<div class="chart-panel">' +
-                '<div class="chart-panel-head">' +
-                    '<h2>Performa Ketepatan Waktu Armada</h2>' +
-                    '<span class="chart-tag">Efisiensi Carrier</span>' +
-                '</div>' +
-                '<div class="chart-container">' +
-                    '<canvas id="chart-carriers"></canvas>' +
-                '</div>' +
-            '</div>' +
-            '<div class="chart-panel">' +
-                '<div class="chart-panel-head">' +
-                    '<h2>Tingkat Risiko Delay & Cuaca</h2>' +
-                    '<span class="chart-tag">Pemantauan Anomali</span>' +
-                '</div>' +
-                '<div class="chart-container">' +
-                    '<canvas id="chart-delays"></canvas>' +
-                '</div>' +
-            '</div>' +
+        // 5 Executive Minimalist KPI Cards
+        '<div class="dashboard-kpis">' +
+            '<button type="button" class="kpi-card" data-kpi="all">' +
+                '<div class="kpi-label">Total Pengiriman</div>' +
+                '<div class="kpi-value">' + money(totalShipments) + '</div>' +
+                '<div class="kpi-context">Semua tahap pengiriman</div>' +
+            '</button>' +
+            '<button type="button" class="kpi-card highlight-transit" data-kpi="in_transit">' +
+                '<div class="kpi-label">Dalam Perjalanan</div>' +
+                '<div class="kpi-value">' + money(inTransitCount) + '</div>' +
+                '<div class="kpi-context">Kiriman yang belum tiba di tujuan</div>' +
+            '</button>' +
+            '<button type="button" class="kpi-card highlight-ontime" data-kpi="delivered">' +
+                '<div class="kpi-label">Terkirim</div>' +
+                '<div class="kpi-value">' + money(deliveredCount) + '</div>' +
+                '<div class="kpi-context">' + 'Kiriman yang selesai di tujuan</div>' +
+            '</button>' +
+            '<button type="button" class="kpi-card highlight-val" data-kpi="value">' +
+                '<div class="kpi-label">Total Valuasi Kargo</div>' +
+                '<div class="kpi-value">' + formatRupiah(totalValuation) + '</div>' +
+                '<div class="kpi-context">Berdasarkan nilai barang yang tercatat</div>' +
+            '</button>' +
+            '<button type="button" class="kpi-card ' + (delayedCount > 0 ? 'highlight-alert' : '') + '" data-kpi="delayed">' +
+                '<div class="kpi-label">ETA terlambat</div>' +
+                '<div class="kpi-value">' + money(delayedCount) + '</div>' +
+                '<div class="kpi-context">' + openExceptionsCount + ' kendala aktif</div>' +
+            '</button>' +
         '</div>' +
+
+        renderPriorityDesk(ops.exceptions || [], userRole) +
+        '<div class="analytics-grid">' +
+            '<section class="chart-panel"><div class="chart-panel-head"><h2>Status pengiriman</h2></div><div class="chart-container"><canvas id="chart-status" aria-label="Jumlah pengiriman per status" role="img"></canvas></div></section>' +
+            '<section class="chart-panel"><div class="chart-panel-head"><h2>Moda transportasi</h2></div><div class="chart-container"><canvas id="chart-modes" aria-label="Jumlah pengiriman per moda" role="img"></canvas></div></section>' +
+        '</div>' +
+        '<details class="advanced-analytics"><summary>Analisis lanjutan</summary><div class="analytics-grid">' +
+            '<section class="chart-panel"><div class="chart-panel-head"><h2>Ketepatan waktu pengangkut</h2></div><div class="chart-container"><canvas id="chart-carriers"></canvas></div></section>' +
+            '<section class="chart-panel"><div class="chart-panel-head"><h2>Tingkat keterlambatan</h2></div><div class="chart-container"><canvas id="chart-delays"></canvas></div></section>' +
+        '</div></details>' +
 
         // Bottom Overview: Key Commodities & Recent Exceptions
         '<div class="dashboard-bottom">' +
             '<div class="summary-card">' +
                 '<div class="summary-card-head">' +
-                    '<h2>Komoditas Kargo Unggulan (Aceh, Sumut & Global)</h2>' +
+                    '<h2>Ringkasan muatan</h2>' +
                     '<button class="button small-button subtle" data-view="shipments">Lihat Kargo</button>' +
                 '</div>' +
                 '<div class="commodities-list">' +
-                    '<div class="commodity-row">' +
-                        '<div class="comm-category">Tambang</div>' +
-                        '<div class="comm-info">' +
-                            '<strong>Batu Bara Bituminus & Pupuk PIM</strong>' +
-                            '<small>Pelabuhan Krueng Geukueh (Lhokseumawe) &rarr; Rotterdam</small>' +
-                        '</div>' +
-                        '<div class="comm-val">Rp 21,75 Miliar</div>' +
-                    '</div>' +
-                    '<div class="commodity-row">' +
-                        '<div class="comm-category">Pertanian</div>' +
-                        '<div class="comm-info">' +
-                            '<strong>Biji Kopi Arabika Gayo Specialty</strong>' +
-                            '<small>Bandara Malikussaleh (Unimal) &rarr; Singapore Changi</small>' +
-                        '</div>' +
-                        '<div class="comm-val">Rp 3,75 Miliar</div>' +
-                    '</div>' +
-                    '<div class="commodity-row">' +
-                        '<div class="comm-category">Ekspor CPO</div>' +
-                        '<div class="comm-info">' +
-                            '<strong>Minyak Kelapa Sawit (CPO) Grade Ekspor</strong>' +
-                            '<small>Pelabuhan Belawan (Medan) &rarr; Shanghai Yangshan</small>' +
-                        '</div>' +
-                        '<div class="comm-val">Rp 98,40 Miliar</div>' +
-                    '</div>' +
-                    '<div class="commodity-row">' +
-                        '<div class="comm-category">Teknologi</div>' +
-                        '<div class="comm-info">' +
-                            '<strong>Komponen Semikonduktor & Elektronik</strong>' +
-                            '<small>Bandara Kualanamu (Medan) &rarr; Tokyo Haneda</small>' +
-                        '</div>' +
-                        '<div class="comm-val">Rp 12,80 Miliar</div>' +
-                    '</div>' +
-                    '<div class="commodity-row">' +
-                        '<div class="comm-category">Logistik Darat</div>' +
-                        '<div class="comm-info">' +
-                            '<strong>Batu Bara Pasokan PLTU & Kopi Gayo</strong>' +
-                            '<small>Hub Logistik Unimal Reuleuet &rarr; KIM Mabar Medan</small>' +
-                        '</div>' +
-                        '<div class="comm-val">Rp 646 Juta</div>' +
-                    '</div>' +
+                    renderCargoSummary(shipments) +
                 '</div>' +
             '</div>' +
 
             '<div class="summary-card">' +
                 '<div class="summary-card-head">' +
-                    '<h2>Pengecualian & Hambatan Cuaca Terkini</h2>' +
-                    '<button class="button small-button subtle" data-view="exceptions">Buka Semua (' + ops.exceptions.length + ')</button>' +
+                    '<h2>Aktivitas perjalanan</h2>' +
+                    '<button class="button small-button subtle" data-view="notifications">Lihat notifikasi</button>' +
                 '</div>' +
                 '<div class="exceptions-mini-list">' +
-                    (ops.exceptions.length ? ops.exceptions.slice(0, 5).map(item => {
-                        return '<div class="exc-row">' +
-                            '<div class="exc-head">' +
-                                '<button class="button subtle mono mini" data-open="' + item.shipment_id + '">' + e(item.shipment_number || 'CT-DEMO') + '</button>' +
-                                '<span class="badge ' + e(item.severity) + '">' + e(item.severity) + '</span>' +
-                            '</div>' +
-                            '<div class="exc-body">' + e(item.description || item.type.replaceAll('_', ' ')) + '</div>' +
-                            '<div class="exc-time">' + e(date(item.detected_at)) + ' · ' + e(item.status) + '</div>' +
-                        '</div>';
-                    }).join('') : '<div class="empty-mini">Semua jalur pengiriman kondusif tanpa kendala cuaca.</div>') +
+                    renderStaffActivity(shipments) +
                 '</div>' +
             '</div>' +
         '</div>' +
     '</div>';
 
     // Render Clean Chart.js Visualizations for Light Mode
-    renderDashboardCharts(ops.status_counts, { air: airCount, sea: seaCount, land: landCount }, ops.carriers, ops.exceptions);
-}
-
-    // Render Clean Chart.js Visualizations for Light Mode
-    renderDashboardCharts(ops.status_counts, { air: airCount, sea: seaCount, land: landCount }, ops.carriers, ops.exceptions);
+    const drawAnalytics = () => renderDashboardCharts(ops.status_counts || {}, { air: airCount, sea: seaCount, land: landCount }, ops.carriers || [], ops.exceptions || []);
+    drawAnalytics();
+    content.querySelector('.advanced-analytics')?.addEventListener('toggle', event => {
+        if (event.currentTarget.open) { destroyActiveCharts(); drawAnalytics(); }
+    });
 };
 
 function renderDashboardCharts(statusCounts, modes, carriers, exceptions) {
@@ -545,84 +354,86 @@ function renderDashboardCharts(statusCounts, modes, carriers, exceptions) {
         return;
     }
 
-    Chart.defaults.color = '#475569';
+    Chart.defaults.color = '#41636a';
     Chart.defaults.font.family = "'Source Sans 3', system-ui, -apple-system, sans-serif";
     Chart.defaults.font.size = 12;
 
-    // 1. Status Chart (Doughnut)
+    // 1. Status comparison
     const ctxStatus = document.getElementById('chart-status');
     if (ctxStatus) {
         const statusKeys = Object.keys(opsStatusNames);
         const dataValues = statusKeys.map(k => Number(statusCounts[k] || 0));
         activeCharts.status = new Chart(ctxStatus, {
-            type: 'doughnut',
+            type: 'bar',
             data: {
                 labels: statusKeys.map(k => opsStatusNames[k]),
                 datasets: [{
                     data: dataValues,
-                    backgroundColor: ['#94a3b8', '#0284c7', '#0d9488', '#059669', '#6366f1'],
+                    backgroundColor: Object.values(opsColors),
                     borderWidth: 2,
                     borderColor: '#ffffff',
-                    hoverOffset: 4
                 }]
             },
             options: {
                 responsive: true,
+                indexAxis: 'y',
+                scales: { x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#edf3f2' } }, y: { grid: { display: false } } },
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: { position: 'right', labels: { boxWidth: 12, padding: 12, color: '#475569' } }
-                },
-                cutout: '68%'
+                    legend: { display: false }
+                }
             }
         });
     }
 
-    // 2. Modes Chart (Doughnut)
+    // 2. Transport mode comparison
+    const classifiedModes = modes.air + modes.sea + modes.land;
+    const unclassifiedModes = Math.max(0, Object.values(statusCounts).reduce((sum, count) => sum + Number(count || 0), 0) - classifiedModes);
     const ctxModes = document.getElementById('chart-modes');
     if (ctxModes) {
         activeCharts.modes = new Chart(ctxModes, {
-            type: 'doughnut',
+            type: 'bar',
             data: {
-                labels: ['Kargo Udara (' + modes.air + ')', 'Kargo Laut (' + modes.sea + ')', 'Logistik Darat (' + modes.land + ')'],
+                labels: ['Udara (' + modes.air + ')', 'Laut (' + modes.sea + ')', 'Darat (' + modes.land + ')', ...(unclassifiedModes ? ['Belum tercatat (' + unclassifiedModes + ')'] : [])],
                 datasets: [{
-                    data: [modes.air, modes.sea, modes.land],
-                    backgroundColor: ['#0284c7', '#059669', '#d97706'],
+                    data: [modes.air, modes.sea, modes.land, ...(unclassifiedModes ? [unclassifiedModes] : [])],
+                    backgroundColor: [modeColors.AIR, modeColors.SEA, modeColors.LAND, '#8DB6BC'],
                     borderWidth: 2,
                     borderColor: '#ffffff',
-                    hoverOffset: 4
                 }]
             },
             options: {
                 responsive: true,
+                indexAxis: 'y',
+                scales: { x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#edf3f2' } }, y: { grid: { display: false } } },
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: { position: 'right', labels: { boxWidth: 12, padding: 14, color: '#475569' } }
-                },
-                cutout: '68%'
+                    legend: { display: false }
+                }
             }
         });
     }
 
     // 3. Carrier Chart (Horizontal Bar)
     const ctxCarriers = document.getElementById('chart-carriers');
-    if (ctxCarriers) {
+    if (ctxCarriers && ctxCarriers.closest('details')?.open) {
         const topCarriers = carriers.slice(0, 4);
         activeCharts.carriers = new Chart(ctxCarriers, {
             type: 'bar',
             data: {
-                labels: topCarriers.map(c => (c.name || 'Armada').replace('CargoTrace Global ', '').replace('CargoTrace ', '')),
+                labels: topCarriers.map(c => displayText(c.name || 'Armada').replace('CargoTrace Global ', '').replace('CargoTrace ', '')),
                 datasets: [
                     {
                         label: 'Tepat Waktu',
                         data: topCarriers.map(c => Number(c.on_time || 0)),
-                        backgroundColor: '#059669',
+                        backgroundColor: '#0E8991',
                         borderRadius: 4
                     },
                     {
                         label: 'Total Pengiriman',
                         data: topCarriers.map(c => Number(c.total || 0)),
-                        backgroundColor: '#e2e8f0',
-                        borderColor: '#cbd5e1',
+                        backgroundColor: '#d3e0e0',
+                        borderColor: '#b9ced0',
                         borderWidth: 1,
                         borderRadius: 4
                     }
@@ -633,11 +444,11 @@ function renderDashboardCharts(statusCounts, modes, carriers, exceptions) {
                 responsive: true,
                 maintainAspectRatio: false,
                 scales: {
-                    x: { grid: { color: '#f1f5f9' }, ticks: { color: '#64748b' } },
-                    y: { grid: { display: false }, ticks: { color: '#334155' } }
+                    x: { grid: { color: '#f1f5f9' }, ticks: { color: '#4f7075' } },
+                    y: { grid: { display: false }, ticks: { color: '#36565e' } }
                 },
                 plugins: {
-                    legend: { position: 'bottom', labels: { boxWidth: 12, color: '#475569' } }
+                    legend: { position: 'bottom', labels: { boxWidth: 12, color: '#41636a' } }
                 }
             }
         });
@@ -645,7 +456,7 @@ function renderDashboardCharts(statusCounts, modes, carriers, exceptions) {
 
     // 4. Delay Severity & Weather Chart (Bar)
     const ctxDelays = document.getElementById('chart-delays');
-    if (ctxDelays) {
+    if (ctxDelays && ctxDelays.closest('details')?.open) {
         let low = 0, med = 0, high = 0;
         exceptions.forEach(ex => {
             if (ex.severity === 'LOW') low++;
@@ -660,7 +471,7 @@ function renderDashboardCharts(statusCounts, modes, carriers, exceptions) {
                 datasets: [{
                     label: 'Jumlah Kasus',
                     data: [low, med, high],
-                    backgroundColor: ['#0284c7', '#d97706', '#e11d48'],
+                    backgroundColor: ['#0E8991', '#b56943', '#e11d48'],
                     borderRadius: 5
                 }]
             },
@@ -668,8 +479,8 @@ function renderDashboardCharts(statusCounts, modes, carriers, exceptions) {
                 responsive: true,
                 maintainAspectRatio: false,
                 scales: {
-                    x: { grid: { display: false }, ticks: { color: '#475569' } },
-                    y: { grid: { color: '#f1f5f9' }, ticks: { stepSize: 1, color: '#64748b' } }
+                    x: { grid: { display: false }, ticks: { color: '#41636a' } },
+                    y: { grid: { color: '#f1f5f9' }, ticks: { stepSize: 1, color: '#4f7075' } }
                 },
                 plugins: {
                     legend: { display: false }
@@ -696,8 +507,8 @@ drawMap = function (data) {
     setTimeout(() => {
         initDetailLeafletMap(data);
     }, 30);
-    return '<div class="detail-map-frame" id="detail-leaflet-map" style="height:320px;width:100%;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:12px 0;background:#f8fafc"></div>' +
-        '<div class="map-legend"><span><b>●</b> Asal: ' + e(data.origin.name) + '</span><span style="color:#b45309">● Checkpoint (' + (data.points || []).length + ')</span><span style="color:#15803d">● Tujuan: ' + e(data.destination.name) + '</span></div>';
+    return '<div class="detail-map-frame" id="detail-leaflet-map" style="height:320px;width:100%;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:12px 0;background:#f3f7f6"></div>' +
+        '<div class="map-legend"><span style="color:#0E8991">━ Rute ' + e(({AIR:'udara',SEA:'laut',LAND:'darat'})[data.transport_mode] || 'pengiriman') + '</span><span style="color:#f97316">● Titik tracking (' + (data.points || []).length + ')</span><span style="color:#15803d">● Tujuan</span></div><p id="detail-route-note" class="muted route-note">Memuat waypoint dan posisi tercatat…</p>';
 };
 
 function initDetailLeafletMap(data) {
@@ -720,49 +531,86 @@ function initDetailLeafletMap(data) {
     const tile = tileProviders[currentTileKey] || tileProviders.osm_standard;
     L.tileLayer(tile.url, { attribution: tile.attribution }).addTo(detailMapInstance);
 
-    const fullRoute = [from, ...pts, to];
-    L.polyline(fullRoute, {
-        color: '#0284c7',
-        weight: 3,
-        opacity: 0.8,
-        dashArray: '6 6'
+    const planned = (data.planned_route_points || []).map(point => [Number(point[0]), Number(point[1])])
+        .filter(point => Number.isFinite(point[0]) && Number.isFinite(point[1]));
+    const observed = pts;
+    let plannedRoute = [];
+    if (data.transport_mode === 'AIR') {
+        const airWaypoints = [from, ...(planned.length ? planned : []), to];
+        plannedRoute = airWaypoints.slice(1).flatMap((point, index) => {
+            const segment = greatCircleCoordinates(airWaypoints[index], point, 16).map(([lon, lat]) => [lat, lon]);
+            return index ? segment.slice(1) : segment;
+        });
+    } else if (planned.length) {
+        plannedRoute = [from, ...planned, to];
+    }
+    if (plannedRoute.length > 1) L.polyline(plannedRoute, {
+        color: '#0E8991', weight: 4, opacity: .88,
+        dashArray: data.is_demo ? '8 6' : null
+    }).addTo(detailMapInstance);
+    if (observed.length > 1) L.polyline(observed, {
+        color: '#f97316', weight: 3, opacity: .9
     }).addTo(detailMapInstance);
 
     // Origin marker (Blue)
     L.circleMarker(from, {
         radius: 7,
-        color: '#0284c7',
-        fillColor: '#0284c7',
+        color: '#0E8991',
+        fillColor: '#0E8991',
         fillOpacity: 1
     }).bindPopup('<strong>Titik Asal:</strong><br>' + e(data.origin.name) + (data.origin.city ? '<br><small>' + e(data.origin.city) + '</small>' : '')).addTo(detailMapInstance);
 
     // Destination marker (Green)
     L.circleMarker(to, {
         radius: 7,
-        color: '#059669',
-        fillColor: '#059669',
+        color: '#0E8991',
+        fillColor: '#0E8991',
         fillOpacity: 1
     }).bindPopup('<strong>Titik Tujuan:</strong><br>' + e(data.destination.name) + (data.destination.city ? '<br><small>' + e(data.destination.city) + '</small>' : '')).addTo(detailMapInstance);
 
     // Checkpoint markers
     pts.forEach((pt, idx) => {
+        const event = data.points[idx];
+        const isLatest = idx === pts.length - 1;
         L.circleMarker(pt, {
-            radius: 5,
-            color: '#d97706',
-            fillColor: '#d97706',
-            fillOpacity: 0.9
-        }).bindPopup('<strong>Titik Checkpoint #' + (idx + 1) + '</strong>').addTo(detailMapInstance);
+            radius: isLatest ? 9 : 5,
+            weight: isLatest ? 3 : 1,
+            color: isLatest ? '#0c313a' : '#b56943',
+            fillColor: isLatest ? '#eaa27c' : '#b56943',
+            fillOpacity: 0.95
+        }).bindPopup('<strong>' + (isLatest ? 'Posisi tercatat terakhir' : 'Titik perjalanan ' + (idx + 1)) + '</strong><br>' + e(event.location_name || statusLabels[event.event_type] || event.event_type || 'Koordinat tercatat') + '<br><small>' + e(date(event.occurred_at)) + '</small>').addTo(detailMapInstance);
     });
 
     try {
-        detailMapInstance.fitBounds(L.latLngBounds(fullRoute), { padding: [30, 30] });
+        detailMapInstance.fitBounds(L.latLngBounds([from, to, ...plannedRoute, ...observed]), { padding: [30, 30] });
     } catch (_) {}
+    const note = document.getElementById('detail-route-note');
+    if (note) {
+        const mode = data.transport_mode || 'AIR';
+        const labels = { AIR: 'Jalur udara referensi berbentuk geodesik', SEA: planned.length ? 'Titik acuan koridor pelayaran' : 'Belum ada waypoint koridor laut; hanya titik tracking yang ditampilkan', LAND: planned.length ? 'Titik acuan rute darat' : 'Belum ada geometri jalan; hanya titik tracking yang ditampilkan' };
+        note.textContent = (data.is_demo ? 'Rute rencana · ' : '') + labels[mode] + (observed.length ? ' · ' + observed.length + ' posisi tercatat. Posisi terakhir: ' + (data.points.at(-1)?.location_name || 'koordinat terbaru') + ' (' + date(data.points.at(-1)?.occurred_at) + ')' : ' · Belum ada posisi perjalanan yang tercatat.');
+    }
+}
+
+function greatCircleCoordinates(from, to, count = 48) {
+    const rad = Math.PI / 180, deg = 180 / Math.PI;
+    const vector = ([lat, lon]) => { const p = lat * rad, l = lon * rad; return [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)]; };
+    const a = vector(from), b = vector(to), dot = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+    const omega = Math.acos(dot), sinOmega = Math.sin(omega), output = [];
+    for (let i = 0; i <= count; i++) {
+        const t = i / count;
+        const left = sinOmega < 1e-8 ? 1 - t : Math.sin((1 - t) * omega) / sinOmega;
+        const right = sinOmega < 1e-8 ? t : Math.sin(t * omega) / sinOmega;
+        const x = left * a[0] + right * b[0], y = left * a[1] + right * b[1], z = left * a[2] + right * b[2];
+        output.push([Math.atan2(y, x) * deg, Math.atan2(z, Math.hypot(x, y)) * deg]);
+    }
+    return output;
 }
 
 // ==========================================
 // 2. PETA GLOBAL LIVE (CLEAN MAP TOOLBAR & VIEW)
 // ==========================================
-globalMap = async function () {
+operationsMapView = async function () {
     destroyActiveCharts();
     const operations = await api('/workspace/operations');
     const ops = operations.data;
@@ -778,7 +626,7 @@ globalMap = async function () {
         '<div class="map-view-header">' +
             '<div>' +
                 '<h1>' + (role === 'CUSTOMER' ? 'Peta Pelacakan Kiriman Kargo Anda' : 'Peta Navigasi & Pelacakan Armada Global') + '</h1>' +
-                '<p>' + (role === 'CUSTOMER' ? 'Pelacakan langsung armada pembawa muatan kargo Anda di darat, laut, dan udara secara waktu nyata.' : 'Pelacakan seluruh 36 armada kargo darat, laut, dan udara secara waktu nyata dengan pengaruh cuaca dan valuasi nominal.') + '</p>' +
+                '<p>' + (role === 'CUSTOMER' ? 'Pantau status kiriman dan posisi terakhir yang tercatat.' : 'Pantau posisi terakhir yang tercatat dan rute rencana pengiriman.') + '</p>' +
             '</div>' +
             '<div class="map-view-actions">' +
                 '<span class="stat-pill"><i class="mode-dot air"></i> Udara: ' + airCount + '</span>' +
@@ -828,7 +676,7 @@ globalMap = async function () {
                 '<div class="toolbar-group">' +
                     '<span class="toolbar-label">Fasilitas:</span>' +
                     '<div class="button-group facility-group">' +
-                        '<button type="button" class="tool-btn layer-toggle active" data-layer="shipments">Armada Bergerak</button>' +
+                        '<button type="button" class="tool-btn layer-toggle active" data-layer="shipments">Posisi Kiriman</button>' +
                         '<button type="button" class="tool-btn layer-toggle" data-layer="ports">Pelabuhan</button>' +
                         '<button type="button" class="tool-btn layer-toggle" data-layer="airports">Bandara</button>' +
                         '<button type="button" class="tool-btn layer-toggle" data-layer="land">Depo Kargo</button>' +
@@ -838,8 +686,9 @@ globalMap = async function () {
                 // Live Search Input Field
                 '<div class="toolbar-group search-group">' +
                     '<div class="map-search-wrap">' +
-                        '<input type="text" id="map-search-input" class="map-search-field" placeholder="Cari kargo, nomor, lokasi...">' +
+                        '<input type="text" id="map-search-input" class="map-search-field" placeholder="Cari pengiriman atau lokasi..." role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="map-location-suggestions">' +
                         '<button type="button" id="map-search-clear" class="map-search-clear" title="Hapus pencarian">×</button>' +
+                        '<div id="map-location-suggestions" class="map-location-suggestions" role="listbox" hidden></div>' +
                     '</div>' +
                 '</div>' +
             '</div>' +
@@ -848,7 +697,7 @@ globalMap = async function () {
         // Clean Map Card (100% unobstructed, zero floating cards inside)
         '<div class="ops-map-card">' +
             '<div class="ops-map" id="operations-map" aria-label="Peta operasi global CargoTrace"></div>' +
-            '<div class="map-source" id="map-source">Basis data OpenStreetMap · Pelacakan ' + demoCount + ' armada kargo darat, laut & udara secara real-time.</div>' +
+            '<div class="map-source" id="map-source">Basis data OpenStreetMap · penanda menunjukkan lokasi tercatat terakhir atau titik asal. Garis putus-putus adalah rute rencana.</div>' +
         '</div>' +
     '</div>';
 
@@ -919,8 +768,7 @@ function shipmentPopup(shipment) {
     const vehicle = shipment.vehicle_name || (mode === 'AIR' ? 'Pesawat Kargo' : mode === 'SEA' ? 'Kapal Kontainer' : 'Truk Tronton');
     const cargoTitle = shipment.cargo_type || shipment.commodity || 'Kargo Terdaftar';
     const weightText = shipment.weight ? Number(shipment.weight).toLocaleString('id-ID') + ' Ton' : '—';
-    const speed = shipment.speed_kmh ? shipment.speed_kmh + ' km/jam' : (mode === 'AIR' ? '820 km/jam' : mode === 'SEA' ? '24 km/jam' : '60 km/jam');
-    const weatherCond = shipment.weather_condition || 'Cerah Kondusif';
+    const isDemo = Boolean(shipment.is_demo);
     const etaText = date(shipment.eta_at || shipment.expected_arrival_at);
 
     // Status label and alert logic
@@ -941,7 +789,7 @@ function shipmentPopup(shipment) {
     } else if (isDelayed) {
         statusClass = 'delay';
         statusText = 'Terlambat (+' + (delayHours || 4) + ' Jam)';
-        statusNote = shipment.weather_impact || 'Kecepatan pelayaran disesuaikan karena kondisi cuaca.';
+        statusNote = 'ETA saat ini melewati jadwal yang tercatat.';
     }
 
     return '<div class="shipment-popup compact">' +
@@ -956,9 +804,8 @@ function shipmentPopup(shipment) {
 
         // Route Line
         '<div class="popup-route-compact">' +
-            '<span class="origin">' + e(shipment.origin || 'Asal') + '</span>' +
-            '<span class="arrow">&rarr;</span>' +
-            '<span class="dest">' + e(shipment.destination || 'Tujuan') + '</span>' +
+            '<span class="origin"><small>Asal</small>' + e(shipment.origin || 'Belum dicatat') + '</span>' +
+            '<span class="dest"><small>Tujuan</small>' + e(shipment.destination || 'Belum dicatat') + '</span>' +
         '</div>' +
 
         // 4-cell Clean Stats Grid
@@ -972,8 +819,8 @@ function shipmentPopup(shipment) {
                 '<span class="value val-gold">' + e(valuation) + '</span>' +
             '</div>' +
             '<div class="grid-cell">' +
-                '<span class="label">Cuaca & Laju</span>' +
-                '<span class="value">' + e(weatherCond) + ' · ' + e(speed) + '</span>' +
+                '<span class="label">Posisi tercatat</span>' +
+                '<span class="value">' + e(shipment.position_location || (shipment.position_source === 'tracking_event' ? 'Koordinat event terakhir' : 'Lokasi asal')) + (shipment.position_at ? ' · ' + e(date(shipment.position_at)) : '') + '</span>' +
             '</div>' +
             '<div class="grid-cell">' +
                 '<span class="label">Estimasi Tiba</span>' +
@@ -1019,6 +866,7 @@ function initializeOperationsMap(shipments) {
 
     facilityLayer = L.layerGroup().addTo(operationsMap);
     const shipmentLayer = L.layerGroup().addTo(operationsMap);
+    const locationSearchLayer = L.layerGroup().addTo(operationsMap);
     const routesDrawn = new Set();
 
     // Map popup events to freeze marker while user inspects popup
@@ -1037,11 +885,10 @@ function initializeOperationsMap(shipments) {
             continue;
         }
 
-        const initialProgress = ((allShipmentEntries.length * 0.083) % 0.72) + 0.14;
-        const initialPos = isDemo ? positionOnRouteWithHeading(route, initialProgress) : { latLng: [Number(shipment.latitude), Number(shipment.longitude)], heading: 0 };
+        const initialPos = { latLng: [Number(shipment.latitude), Number(shipment.longitude)], heading: 0 };
 
         const marker = L.marker(initialPos.latLng, {
-            icon: isDemo ? vehiclePin(mode, initialPos.heading) : normalPin(shipment.is_delayed),
+            icon: normalPin(shipment.is_delayed),
             title: shipment.number + ' · ' + (shipment.vehicle_name || modeNames[mode])
         });
 
@@ -1052,8 +899,8 @@ function initializeOperationsMap(shipments) {
 
         // Bind sleek popup without autoPan fighting
         marker.bindPopup(shipmentPopup(shipment), {
-            maxWidth: 330,
-            minWidth: 280,
+            maxWidth: 280,
+            minWidth: 220,
             autoPan: false,
             className: 'cargotrace-popup-custom'
         });
@@ -1063,7 +910,7 @@ function initializeOperationsMap(shipments) {
             marker,
             mode: mode || 'OTHER',
             shipment,
-            searchString: ((shipment.number || '') + ' ' + (shipment.vehicle_name || '') + ' ' + (shipment.cargo_type || '') + ' ' + (shipment.commodity || '') + ' ' + (shipment.origin || '') + ' ' + (shipment.destination || '')).toLowerCase()
+            searchString: (displayText(shipment.number || '') + ' ' + (shipment.number || '') + ' ' + (shipment.vehicle_name || '') + ' ' + (shipment.cargo_type || '') + ' ' + (shipment.commodity || '') + ' ' + (shipment.origin || '') + ' ' + (shipment.origin_city || '') + ' ' + (shipment.origin_country || '') + ' ' + (shipment.destination || '') + ' ' + (shipment.destination_city || '') + ' ' + (shipment.destination_country || '')).toLowerCase()
         };
         allShipmentEntries.push(entry);
 
@@ -1071,7 +918,7 @@ function initializeOperationsMap(shipments) {
             const routeKey = JSON.stringify(route);
             if (!routesDrawn.has(routeKey)) {
                 const line = L.polyline(route, {
-                    color: modeColors[mode] || '#0284c7',
+                    color: modeColors[mode] || '#0E8991',
                     weight: mode === 'SEA' ? 2.5 : 2,
                     opacity: 0.65,
                     dashArray: mode === 'AIR' ? '6 6' : mode === 'SEA' ? '8 5' : '4 4',
@@ -1083,14 +930,6 @@ function initializeOperationsMap(shipments) {
 
             // Slower, calm, realistic delivery speed (in milliseconds):
             // AIR: 240,000ms (4.0 min), LAND: 320,000ms (5.3 min), SEA: 450,000ms (7.5 min)
-            allMovingEntries.push({
-                marker,
-                mode,
-                shipment,
-                route,
-                offset: (allMovingEntries.length * 0.091) % 0.75,
-                duration: mode === 'SEA' ? 450000 : (mode === 'AIR' ? 240000 : 320000)
-            });
         }
     }
 
@@ -1133,11 +972,46 @@ function initializeOperationsMap(shipments) {
     // Search Field Handler
     const searchInput = document.getElementById('map-search-input');
     const searchClear = document.getElementById('map-search-clear');
+    const suggestionBox = document.getElementById('map-location-suggestions');
+    let locationSearchTimer = null;
+    let locationSearchSequence = 0;
+    const closeSuggestions = () => { if (suggestionBox) { suggestionBox.hidden = true; suggestionBox.innerHTML = ''; } if (searchInput) searchInput.setAttribute('aria-expanded', 'false'); };
+    const focusLocation = (location) => {
+        const lat = Number(location.latitude), lng = Number(location.longitude);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+        closeSuggestions();
+        activeSearchQuery = '';
+        if (searchInput) searchInput.value = location.name || location.city || '';
+        filterShipmentsOnMap();
+        locationSearchLayer.clearLayers();
+        const pin = L.circleMarker([lat, lng], { radius: 7, color: '#0C313A', fillColor: '#38bdf8', fillOpacity: .9 }).addTo(locationSearchLayer);
+        pin.bindPopup('<strong>' + e(location.name || 'Lokasi') + '</strong>' + (location.city ? '<br>' + e(location.city) : '') + (location.country ? '<br>' + e(location.country) : '')).openPopup();
+        operationsMap.flyTo([lat, lng], Math.max(8, operationsMap.getZoom()), { duration: .7 });
+    };
     if (searchInput) {
         searchInput.addEventListener('input', () => {
             activeSearchQuery = searchInput.value;
             filterShipmentsOnMap();
+            clearTimeout(locationSearchTimer);
+            const query = searchInput.value.trim();
+            if (query.length < 2) return closeSuggestions();
+            locationSearchTimer = setTimeout(async () => {
+                const sequence = ++locationSearchSequence;
+                try {
+                    const result = await api('/locations?search=' + encodeURIComponent(query) + '&per_page=8');
+                    if (sequence !== locationSearchSequence || searchInput.value.trim() !== query) return;
+                    const matches = (result.data || []).filter(item => item.latitude != null && item.longitude != null);
+                    suggestionBox.innerHTML = matches.length ? matches.map(item => '<button type="button" role="option" class="map-location-option" data-location="' + e(item.id) + '"><strong>' + e(item.name) + '</strong><small>' + e([item.city, item.country].filter(Boolean).join(', ')) + '</small></button>').join('') : '<div class="map-location-empty">Tidak ada lokasi tersimpan yang cocok.</div>';
+                    suggestionBox.hidden = false;
+                    searchInput.setAttribute('aria-expanded', 'true');
+                    suggestionBox.querySelectorAll('[data-location]').forEach(button => button.addEventListener('click', () => {
+                        const selected = matches.find(item => String(item.id) === button.dataset.location);
+                        if (selected) focusLocation(selected);
+                    }));
+                } catch (_) { closeSuggestions(); }
+            }, 220);
         });
+        searchInput.addEventListener('keydown', event => { if (event.key === 'Escape') closeSuggestions(); });
     }
     if (searchClear) {
         searchClear.addEventListener('click', (ev) => {
@@ -1145,6 +1019,7 @@ function initializeOperationsMap(shipments) {
             ev.stopPropagation();
             if (searchInput) searchInput.value = '';
             activeSearchQuery = '';
+            closeSuggestions();
             filterShipmentsOnMap();
         });
     }
@@ -1181,7 +1056,7 @@ function initializeOperationsMap(shipments) {
             } else {
                 shipmentLayer.addTo(operationsMap);
                 const el = document.getElementById('map-source');
-                if (el) el.textContent = 'Peta © OpenStreetMap contributors · Live tracking ' + allMovingEntries.length + ' armada kargo darat, laut & udara secara real-time.';
+                if (el) el.textContent = 'Peta © OpenStreetMap contributors · penanda menunjukkan lokasi tercatat terakhir atau titik asal.';
             }
         });
     });
@@ -1190,26 +1065,6 @@ function initializeOperationsMap(shipments) {
         if (facilityType) loadFacilities();
     });
 
-    // Real-time animation loop
-    let lastFrame = 0;
-    const animate = timestamp => {
-        if (!operationsMap || !content.contains(operationsMap.getContainer())) return;
-        if (timestamp - lastFrame >= 50 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            for (const item of allMovingEntries) {
-                // When this vehicle is clicked and its popup is open, FREEZE its position!
-                // This eliminates any popup jitter or stuttering ("macet-macet")!
-                if (activeInspectedShipmentId && item.shipment && item.shipment.id === activeInspectedShipmentId) {
-                    continue;
-                }
-                const progress = 0.08 + ((timestamp / item.duration + item.offset) % 0.84);
-                const pos = positionOnRouteWithHeading(item.route, progress);
-                item.marker.setLatLng(pos.latLng);
-            }
-            lastFrame = timestamp;
-        }
-        demoAnimation = requestAnimationFrame(animate);
-    };
-    demoAnimation = requestAnimationFrame(animate);
 }
 
 function setTileLayer(key) {
@@ -1276,14 +1131,14 @@ document.addEventListener('click', event => {
     const tabBtn = event.target.closest('.cust-tab-btn');
     if (!tabBtn) return;
     const filter = tabBtn.dataset.custFilter;
-    document.querySelectorAll('.cust-tab-btn').forEach(b => b.classList.toggle('active', b === tabBtn));
+    document.querySelectorAll('.cust-tab-btn').forEach(b => { b.classList.toggle('active', b === tabBtn); b.setAttribute('aria-pressed', String(b === tabBtn)); });
     const container = document.getElementById('cust-shipments-list');
     if (!container || !window.currentCustomerShipments) return;
     let filtered = window.currentCustomerShipments;
     if (filter === 'IN_TRANSIT') filtered = filtered.filter(s => s.status === 'IN_TRANSIT');
     else if (filter === 'DELIVERED') filtered = filtered.filter(s => s.status === 'DELIVERED');
     else if (filter === 'DELAYED') filtered = filtered.filter(s => s.is_delayed || (s.delay && s.delay.is_delayed));
-    container.innerHTML = renderCustomerShipmentCards(filtered);
+    container.innerHTML = renderCustomerShipmentList(filtered);
 });
 
 render();
