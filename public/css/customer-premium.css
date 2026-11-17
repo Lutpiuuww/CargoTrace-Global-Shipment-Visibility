@@ -8,10 +8,10 @@
 .customer-workspace .client-portal { gap: 48px; }
 .client-eyebrow { display: block; color: #526e71; font-size: .65rem; font-weight: 600; letter-spacing: .15em; line-height: 1.5; }
 .customer-workspace .client-intro { gap: 14px; }
-.horizontal-workspace.customer-workspace .client-hero {
+.horizontal-workspace.customer-workspace .dashboard-intro .client-hero {
   position: relative; isolation: isolate; overflow: hidden; display: grid;
   grid-template-columns: 1fr; align-content: center; align-items: start;
-  height: var(--intro-banner-height); min-height: 220px; padding: 24px 36px;
+  height: auto; min-height: var(--intro-banner-height, 220px); flex-shrink: 0; padding: 24px 36px;
   border: 0; border-radius: 3px; background: #0c313a; box-shadow: none; gap: 16px;
 }
 .customer-workspace .client-hero::after {
@@ -20,7 +20,7 @@
 .customer-workspace .client-hero .customer-hero-image { object-fit: cover; object-position: center 60%; }
 .customer-workspace .client-hero .customer-hero-copy { max-width: 560px; }
 .client-hero .client-eyebrow { color: #e8bba6; font-size: .6rem; }
-.horizontal-workspace.customer-workspace .client-hero h1 { color: #fff; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(2rem,3.6vw,3.4rem); font-weight: 400; letter-spacing: -.035em; line-height: 1.02; margin-top: 10px; }
+.horizontal-workspace.customer-workspace .client-hero h1 { color: #fff; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(1.8rem,2.8vw,2.65rem); font-weight: 400; letter-spacing: -.035em; line-height: 1.08; margin-top: 10px; }
 .client-hero h1 em { color: #e8bba6; font-weight: 400; }
 .customer-workspace .client-hero .customer-portal-subtitle { color: #d9e6e5; font-size: .8rem; line-height: 1.5; margin-top: 10px; }
 .customer-workspace .client-hero .customer-header-actions { position: relative; margin: 0; flex-basis: auto; gap: 18px; }

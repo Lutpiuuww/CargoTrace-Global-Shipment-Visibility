@@ -51,8 +51,8 @@ class ShipmentService
                     'is_exception' => false,
                 ]);
                 $this->auditLog->record($shipment, 'shipment.created', $actor, after: $this->snapshot($shipment));
-                $this->notifications->send($shipment, 'SHIPMENT_CREATED', 'Pengiriman dibuat',
-                    $shipment->shipment_number.' tercatat dari '.$origin->name.' menuju '.$shipment->destination->name.'.');
+                $this->notifications->send($shipment, 'SHIPMENT_CREATED', 'Shipment created',
+                    $shipment->shipment_number.' is recorded from '.$origin->name.' to '.$shipment->destination->name.'.');
 
                 return $shipment;
             });

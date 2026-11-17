@@ -56,11 +56,11 @@ class CarrierRequest extends FormRequest
             $code = $this->input('code');
             $name = $this->input('name');
             if (($this->exists('code') xor $this->exists('name'))) {
-                $validator->errors()->add('name', 'Nama dan kode pengangkut harus dikirim sebagai satu pasangan.');
+                $validator->errors()->add('name', 'Send the carrier name and code together as an approved pair.');
                 return;
             }
             if (is_string($code) && is_string($name) && (self::CATALOG[$code] ?? null) !== $name) {
-                $validator->errors()->add('name', 'Pilih pasangan nama dan kode pengangkut yang sesuai.');
+                $validator->errors()->add('name', 'Choose a matching carrier name and code from the catalog.');
             }
         });
     }

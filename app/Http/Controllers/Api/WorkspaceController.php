@@ -16,6 +16,12 @@ use Illuminate\Validation\Rule;
 
 class WorkspaceController extends Controller
 {
+    public function insights(Request $request, \App\Services\DeliveryInsightsService $insights): JsonResponse
+    {
+        $input = $request->validate(['days' => ['sometimes', 'integer', Rule::in([7, 30, 90])]]);
+        return response()->json(['data' => $insights->forUser($request->user(), (int) ($input['days'] ?? 30))]);
+    }
+
     public function summary(Request $request)
     {
         $query = Shipment::query();

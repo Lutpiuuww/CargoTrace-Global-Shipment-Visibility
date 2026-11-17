@@ -1,0 +1,35 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const root = path.resolve(__dirname,'..');
+const source = file => fs.readFileSync(path.join(root,file),'utf8');
+const element = () => ({innerHTML:'',textContent:'',dataset:{},style:{},classList:{toggle(){},contains(){return false;}},addEventListener(){},setAttribute(){},removeAttribute(){},querySelector(){return null;},querySelectorAll(){return [];}});
+let checks=0;
+for(const role of ['ADMINISTRATOR','LOGISTICS_OPERATOR','CUSTOMER']) {
+    const content=element(), shell=element(); shell.dataset.user=JSON.stringify({id:1,name:'QC User',role});
+    const document={hidden:false,getElementById(id){if(id==='shell')return shell;if(id==='content')return content;if(id.startsWith('chart-'))return null;return element();},querySelector(selector){return selector.startsWith('meta')?{content:'test-csrf'}:null;},querySelectorAll(){return [];},addEventListener(){}};
+    const context=vm.createContext({MutationObserver:class{observe(){}disconnect(){}},document,window:{scrollTo(){},addEventListener(){},matchMedia(){return {matches:false};}},console,Intl,URLSearchParams,setInterval(){},setTimeout(){},clearTimeout(){},requestAnimationFrame(){},cancelAnimationFrame(){}});
+    for(const file of ['public/js/cargotrace.js','public/js/operations.js','public/js/global-ux.js','public/js/premium-experience.js'])vm.runInContext(source(file),context,{filename:file});
+    const shipment={id:4,number:'CT-QC-4',shipment_number:'CT-QC-4',status:'IN_TRANSIT',transport_mode:'AIR',cargo_type:'Medical supplies',origin:'Singapore',origin_city:'Singapore',destination:'London',destination_city:'London',eta_at:'2026-11-14T12:00:00Z',expected_arrival_at:'2026-11-14T12:00:00Z',is_delayed:false,total_declared_value:0};
+    context.fixture=shipment;
+    const revisedRow=vm.runInContext('shipmentRow({...fixture,expected_arrival_at:"2026-11-14T12:00:00Z",eta_at:"2026-11-15T18:00:00Z"})',context);
+    assert.ok(revisedRow.includes(vm.runInContext('date("2026-11-15T18:00:00Z")',context)));
+    const plannedRow=vm.runInContext('shipmentRow({...fixture,eta_at:null})',context);
+    assert.ok(plannedRow.includes(vm.runInContext('date(fixture.expected_arrival_at)',context)));checks+=2;
+    const list=vm.runInContext('renderCustomerShipmentList([fixture])',context);
+    assert.match(list,/View details/);assert.match(list,/UTC/);assert.match(list,/scope="col"/);checks+=3;
+    const unsafe=vm.runInContext('renderCustomerShipmentList([{...fixture,cargo_type:"<script>alert(1)</script>"}])',context);
+    assert.ok(!unsafe.includes('<script>'));checks++;
+    assert.match(vm.runInContext('formatRupiah(0)',context),/IDR/);assert.ok(!vm.runInContext('formatRupiah(0)',context).includes('—'));checks+=2;
+    if(role==='CUSTOMER')vm.runInContext('renderCustomerDashboard({shipments:1,in_transit:1,delivered:0,delayed:0,open_exceptions:0,total_cargo_value:0},{},[fixture])',context);
+    else vm.runInContext('renderStaffDashboard({shipments:1,in_transit:1,delivered:0,delayed:0,open_exceptions:0,total_cargo_value:0},{status_counts:{IN_TRANSIT:1},exceptions:[],carriers:[]},[fixture],role)',context);
+    assert.match(content.innerHTML,/<video/);assert.match(content.innerHTML,/data-view="map"/);assert.doesNotMatch(content.innerHTML,/id="operations-map"/);checks+=3;
+    assert.doesNotMatch(content.innerHTML,/\b(Pengiriman|Kiriman|Peta|Belum|Lihat|Dalam|Terkirim)\b/);checks++;
+    assert.match(vm.runInContext("cargoLoadingMarkup({view:'map'})",context),/skeleton-map/);checks++;
+    assert.match(vm.runInContext("cargoLoadingMarkup({view:'dashboard'})",context),/skeleton-hero/);checks++;
+    assert.match(vm.runInContext("cargoEmptyMarkup({view:'shipments',filters:{status:'IN_TRANSIT'}})",context),/Clear filters/);checks++;
+    const empty=vm.runInContext("cargoEmptyMarkup({view:'shipments',filters:{}})",context);
+    assert.equal(empty.includes('data-action="shipment-new"'),role!=='CUSTOMER');checks++;
+}
+console.log('UI source smoke checks passed: '+checks+' checks across all three roles. DOM stubs verify rendering logic, not browser layout.');

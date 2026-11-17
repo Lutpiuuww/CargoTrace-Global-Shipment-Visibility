@@ -76,12 +76,12 @@ class TrackingEventService
 
             $type = strtoupper(str_replace([' ', '-'], '_', trim($eventType)));
             $message = in_array($type, ['RETURNING', 'RETURN_TO_ORIGIN', 'VEHICLE_RETURNING'], true)
-                ? $lockedShipment->shipment_number.' tercatat sedang kembali dari '.$lockedShipment->destination->name.' menuju '.$lockedShipment->origin->name
-                    .($location ? '. Lokasi kendaraan: '.$location->name.'.' : '.')
-                : $lockedShipment->shipment_number.' mendapat pembaruan perjalanan: '.strtolower(str_replace('_', ' ', $eventType))
-                    .($location ? ' di '.$location->name : '')
+                ? $lockedShipment->shipment_number.' is recorded as returning from '.$lockedShipment->destination->name.' to '.$lockedShipment->origin->name
+                    .($location ? '. Vehicle location: '.$location->name.'.' : '.')
+                : $lockedShipment->shipment_number.' has a journey update: '.strtolower(str_replace('_', ' ', $eventType))
+                    .($location ? ' at '.$location->name : '')
                     .($description ? '. '.$description : '.');
-            $this->notifications->send($lockedShipment, 'TRACKING_UPDATED', 'Pembaruan posisi pengiriman', $message);
+            $this->notifications->send($lockedShipment, 'TRACKING_UPDATED', 'Shipment position update', $message);
 
             return $event;
         });

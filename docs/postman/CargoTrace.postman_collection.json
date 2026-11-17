@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "CargoTrace API – Phases 1–4",
+    "name": "CargoTrace API — Global release",
     "description": "Import in Postman. Set base_url, demo_password, entity IDs, and use Login operator first. For 401 clear token; for 403/404 log in as a customer. Current weather may return 503 if upstream is unavailable. Avoid hardcoding real credentials.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -62,9 +62,46 @@
     {
       "key": "exception_id",
       "value": "1"
+    },
+    {
+      "key": "registration_password",
+      "value": ""
     }
   ],
   "item": [
+    {
+      "name": "Register customer",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"New Customer\",\n  \"email\": \"new-customer@example.test\",\n  \"password\": \"{{registration_password}}\",\n  \"password_confirmation\": \"{{registration_password}}\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/register",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "register"
+          ]
+        },
+        "description": "Set registration_password to a private 12–128 character value. Role/is_active cannot be supplied. Registration does not issue a token; use Login next."
+      }
+    },
     {
       "name": "Login operator",
       "request": {

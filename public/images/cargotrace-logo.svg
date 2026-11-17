@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 258 64" fill="none" role="img" aria-labelledby="title">
+  <title id="title">CargoTrace — Global shipment visibility</title>
+  <defs><linearGradient id="cargo" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse"><stop stop-color="#0c313a"/><stop offset="1" stop-color="#0e8991"/></linearGradient></defs>
+  <path d="M32 3 56 17v29L32 61 8 47V18L32 3Z" fill="url(#cargo)"/>
+  <path d="m9 18 23 14 23-14M32 32v28" stroke="#fff" stroke-opacity=".17" stroke-width="1.5"/>
+  <path d="M43 23a15 15 0 1 0 0 19" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  <path d="M30 33h13" stroke="#e8bba6" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="45" cy="33" r="4.5" fill="#eaa27c" stroke="#0f505a" stroke-width="2"/>
+  <text x="72" y="34" fill="#0c313a" font-family="Arial,Helvetica,sans-serif" font-size="29" font-weight="700" letter-spacing="-1.2">Cargo<tspan fill="#0e8991">Trace</tspan></text>
+  <text x="74" y="50" fill="#52696f" font-family="Arial,Helvetica,sans-serif" font-size="8.7" font-weight="600" letter-spacing="1.05">GLOBAL SHIPMENT VISIBILITY</text>
+</svg>

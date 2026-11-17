@@ -5,15 +5,76 @@
 ![MySQL](https://img.shields.io/badge/MySQL-8.0+-4479A1?style=for-the-badge&logo=mysql)
 ![Leaflet](https://img.shields.io/badge/Leaflet-1.9.4-199900?style=for-the-badge&logo=leaflet)
 ![OpenStreetMap](https://img.shields.io/badge/Map-OpenStreetMap-7EBC6F?style=for-the-badge&logo=openstreetmap)
-![PHPUnit](https://img.shields.io/badge/Tests-59%20Passed%20%7C%201127%20Assertions-success?style=for-the-badge)
+![PHPUnit](https://img.shields.io/badge/Tests-80%20Passed%20%7C%201289%20Assertions-success?style=for-the-badge)
 
 CargoTrace is an educational shipment visibility platform built with **Laravel 13**, **MySQL 8**, **Vanilla JavaScript**, and **Leaflet.js + OpenStreetMap**. Developed as a capstone portfolio project for the Web Programming 2 final evaluation (UAS), it combines shipment records, tracking events, weather lookups, and clearly labeled simulated Air Freight, Ocean Maritime, and Land Logistics routes.
 
-The platform bridges hyper-local regional infrastructure in **Aceh and North Sumatra** (centered around **Universitas Malikussaleh / Lhokseumawe**, Krueng Geukueh Port, Belawan Port, Kualanamu International Airport, and Gayo Highlands) with an interconnected, borderless **Global Logistics Network** spanning Southeast Asia, East Asia, the Middle East, Europe, Australia, and the Americas.
+The platform supports a worldwide reference network spanning Asia-Pacific, Europe, the Middle East, Africa and the Americas. Aceh and North Sumatra remain part of that network. The global release adds 32 reference ports and airports without replacing existing customer shipments or tracking histories.
 
 ---
 
 ## Key Capabilities & Features
+
+### Natural maps, motion and movable assistant (17 November 2026)
+
+Language changes no longer create a floating notice. The workspace uses a profile silhouette instead of a name initial. The entry globe retains Earth imagery with restrained atmospheric lighting, a gentle eased camera move and small shared cargo models instead of oversized introductory vehicles.
+
+The default 2D basemap is now **Terrain**, using Esri World Topographic tiles, with the same selected provider used in shipment details. The filter that faded tile colors has been removed. Existing alternative basemaps remain selectable, and provider attribution remains visible.
+
+2D and 3D route animation share distance-based movement profiles (air, sea and road), a common illustrative time scale, a minimum duration for short routes and pause/resume controls. Animation does not create tracking events or update delivery status; recorded positions still come from shipment records. Drag the assistant button with a mouse or pointer; its position is stored in the browser. Keyboard alternatives: **Alt + arrow keys** to move, **Alt + Home** to reset. The panel stays within viewport bounds.
+
+Verification: **80 PHP tests / 1,289 assertions**, **48 UI renderer checks**, shared motion-profile, map-motion and globe/10-language tests passed. Browser QA checked customer/staff shells, natural tiles in global/detail maps, language changes, pause controls and assistant mouse drag, keyboard movement, persisted position and phone layout. See [visual polish QA and limitations](docs/visual-polish-2026-11-17.md).
+
+### Customer and staff UI verification (16 November 2026)
+
+The customer hero now grows to fit its text and actions instead of clipping content inside a fixed height. Typography is more compact, and the video uses the remaining introductory space. Staff banners also retain their full text. Tablet search moves onto its own header row so it cannot overlap the language selector.
+
+Shipment lists now show the latest ETA, falling back to scheduled arrival when no ETA is recorded. Staff tracking forms offer location names instead of numeric IDs; Cancel returns to the relevant shipment, while exception follow-up returns to exception details.
+
+Verification: **80 backend tests / 1,289 assertions**, **48 UI source checks**, map-motion and globe/locale checks passed. Browser QA exercised customer filtering, details, notifications/read count, 2D/3D maps, inspection and PDF download; staff tracking-event saves, exception resolution and delivery updates were confirmed in customer notifications. Desktop, tablet and phone layouts were checked, including Indonesian and Arabic customer banners. Tests used disposable SQLite data; the working database was not reseeded or modified. See [role QA results and limits](docs/customer-staff-qa-2026-11-16.md).
+
+### CargoTrace Assistant (16 November 2026)
+
+The robot-aircraft button in the lower corner opens a read-only Groq chatbot. It explains CargoTrace features and can summarize authorized shipment records with links to their details. It follows the selected interface language, supports short follow-up conversations and has retry/reset controls. The avatar uses the head from the owner-supplied aircraft robot artwork, isolated on a transparent background and optimized as a 256 px PNG; existing banner, maps and PDF workflows are preserved.
+
+Set server-side `GROQ_API_KEY` in `.env`; optionally set `GROQ_MODEL` (default `openai/gpt-oss-20b`). Never put the key in JavaScript, a `VITE_` variable or Git. After changing cached configuration run `php artisan config:clear`. The local database service must be running for authentication, shipment lookup and database-backed cache. No new database migration is required for the chatbot.
+
+Chat sends the message, bounded conversation history and relevant authorized records to Groq. General PDF/map guidance without a shipment context sends no shipment records. Customers are scoped to their own shipments; staff retain their existing access. Messages remain in page memory and reset on reload or “New conversation”. The assistant cannot change status, records or documents. Responses can be inaccurate; related-record links and UTC timestamps help users verify them.
+
+Verification: **80 PHP tests / 1,289 assertions**, **42 UI renderer checks**, map-motion and globe/locale checks passed. A real Groq connection/model check and generic PDF-help request succeeded. Live shipment-data chat testing was stopped by automatic approval review; data isolation and retrieval were verified with mocked Groq responses. See [assistant setup, data flow and test details](docs/cargo-assistant.md).
+
+### Interactive globe and ten interface languages (15 November 2026)
+
+Map polish: the first 2D view opens closer over Asia-Pacific instead of a repeated world view. Globe vehicles now use shared detailed aircraft, ship and truck geometry. Long captions below the globe were removed; inspection metadata is more compact and language names have more space on desktop and mobile. PDF export behavior is unchanged.
+
+Open **Global map** (or **Tracking map** for customers) and choose **3D globe** or **2D map**. The globe supports dragging, touch rotation, pinch/wheel zoom, keyboard controls, regional focus, transport filters, shipment search and the existing inspection panel. Lightweight aircraft, ship and truck models follow illustrative planned routes. A pause control and reduced-motion support are included. Street tiles and facility lookup stay in the 2D view.
+
+The language selector on sign-in and in the workspace offers **English, Bahasa Indonesia, Bahasa Melayu, Español, Français, Deutsch, Português, العربية, 中文 and 日本語**. Core navigation, statuses, common forms, overview labels and globe controls are translated locally. Preferences are stored per account in the current browser. Arabic changes the document direction; dates and numbers use the selected locale on rendering. User-authored records and names remain unchanged. Uncatalogued technical copy, server validation responses and exported PDFs retain English; this is not a fully localized backend release.
+
+Recorded map data refreshes every **30 seconds while the map page is open and the tab is active**. Animated movement is illustrative and is explicitly labelled. Real GPS/AIS/ADS-B tracking still requires an external data provider and shipment-to-vehicle integration.
+
+Checks: `node tools/globe-locale-test.cjs` verifies spherical geometry, dateline crossings, all ten locale selections, reversible text, RTL, fallbacks and preferences. The catalog now contains 279 source phrases with nine translated variants plus parameterized count/period patterns. The globe release baseline was 66 PHP tests / 1,235 assertions and 42 UI rendering checks; the assistant section above lists the latest totals. See [globe and localization notes](docs/globe-and-languages.md).
+
+### Global English release — 14 November 2026
+
+The global interface now uses English, restrained teal/peach gradients, distinct status colors, larger readable metadata and grouped top navigation. The approved banner-above-video composition and separate map page remain. Dates display UTC; recorded amounts remain explicitly IDR, including zero values. Existing free-text records and proper names are preserved.
+
+The banner uses a static panoramic logistics composition, with no animated overlays. A custom SVG CargoTrace identity is used in the header, login and favicon. The globe opening uses larger 3D vehicle models. Global-map vehicles on seeded illustrative routes move toward their destination while in transit and pause during popup inspection. This is explicitly identified as illustrated route movement, not live GPS. Other map positions remain tied to recorded events.
+
+Latest verification: **66 tests passed, 1,235 assertions** on PHP 8.5.12; **42 UI renderer checks** passed across all roles. Map motion checks and Composer security audit passed. Browser QC verified delivery-period switching and the administrator dashboard at 390×844 without horizontal page overflow. Earlier global-release checks cover role dashboards, customer notifications, shipment details and logout. See [release evidence and limitations](docs/global-release.md).
+
+### Focused map inspection and delivery insights
+
+- Quiet map styling keeps the selected route prominent. Clicking a vehicle opens a side panel with recorded journey stages, latest update and shipment actions; on mobile it becomes a bottom sheet.
+- Delivery performance uses recorded delivery events over 7, 30 or 90 calendar days in UTC. Customers see only their own shipments. Previous-period comparisons appear only when both periods have deliveries; no records means no invented percentage. Expand the records to inspect the underlying shipments.
+- Shipment details and the map panel offer a branded A4 summary PDF. Access follows shipment permissions; remote resources and executable PDF content are disabled. The summary is not an invoice or proof of delivery.
+- Contextual loading placeholders, useful empty-state actions, save feedback and restrained transitions improve navigation. Reduced-motion preferences are respected, and superseded page requests are cancelled.
+
+Implementation and verification details: [premium experience notes](docs/premium-experience.md).
+
+Submission fixes include customer-only registration, carrier-catalog tests, valid next-status choices, field-level errors, duplicate-submit prevention, addressable views, advanced filters and complete timeline pagination. GitHub push and final deployment are managed by the project owner.
+
+Documentation: [architecture and ERD](docs/architecture.md), [data dictionary](docs/data-dictionary.md), [QC baseline](docs/ui-ux-qc-2026-11-14.md), [asset attribution](docs/assets.md), [Postman collection](docs/postman/CargoTrace.postman_collection.json).
 
 ### 1. Multi-Modal Shipment Tracking
 - **Air Freight**, **Ocean Maritime**, and **Land Logistics** displayed with animated vehicle markers on the interactive map. The seeded vehicle movement follows schematic demo routes and is a simulation, not live GPS, AIS, or ADS-B telemetry.
@@ -163,6 +224,7 @@ The database schema is organized into 9 normalized tables with relational foreig
 All API routes require `Accept: application/json` and the `/api` prefix.
 
 ### Authentication
+- `POST /api/register`: Create a Customer account with name, unique email, password (12–128 characters) and password_confirmation. Role and activation overrides are rejected. Sign in separately after registration.
 - `POST /api/login`: Authenticate and obtain a Laravel Sanctum Bearer token.
 - `POST /api/logout`: Revoke active Bearer token.
 - `GET /api/user`: Retrieve authenticated user identity and role.
@@ -201,8 +263,9 @@ php vendor/bin/phpunit --do-not-cache-result
 
 ### Verified Test Evidence
 ```
-Last recorded result (29 October 2026): 59 passed (1127 assertions). This is historical project evidence, not a test run performed during this review.
-Duration: ~3.7 seconds
+Verified 14 November 2026: 63 tests passed (1213 assertions).
+Runtime: PHP 8.5.12, PHPUnit 12.5.42, SQLite in memory.
+Latest run: approximately 3 seconds.
 ```
 
 Coverage highlights:
@@ -229,6 +292,7 @@ Clone or enter the project directory and configure the environment:
 
 ```powershell
 Set-Location -Path "C:\Coding\CargoTrace-agy"
+composer install
 Copy-Item .env.example .env
 php artisan key:generate
 ```
@@ -255,6 +319,7 @@ php artisan migrate
 # Seed base accounts, carriers, locations, and 30 sample shipments
 php artisan db:seed
 php artisan db:seed --class=DemoTransportSeeder # adds 36 simulated air, sea, and land shipments
+php artisan db:seed --class=GlobalNetworkSeeder # adds missing worldwide reference hubs only
 ```
 
 ### Step 4: Start the Development Server
@@ -264,6 +329,8 @@ Launch the local web server:
 php artisan serve
 ```
 Open your browser and navigate to: `http://127.0.0.1:8000`
+
+After editing CSS sources, rebuild the served bundle with `node tools/build-styles.cjs`. Run `node tools/ui-smoke.cjs` for the role renderer checks. For a custom local port, include the exact host and port in `SANCTUM_STATEFUL_DOMAINS` so same-origin web sessions can call the API. Public deployment configuration and remaining boundaries are documented in [release notes](docs/global-release.md).
 
 ---
 

@@ -66,6 +66,32 @@ class SessionController extends Controller
         return response()->json(['data' => (new UserResource($user))->resolve($request)]);
     }
 
+    public function register(Request $request): JsonResponse
+    {
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => strtolower(trim($request->input('email')))]);
+        }
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:12', 'max:128', 'confirmed'],
+            'role' => ['prohibited'],
+            'is_active' => ['prohibited'],
+        ]);
+
+        $user = DB::transaction(function () use ($data) {
+            $user = User::create([
+                'name' => $data['name'], 'email' => strtolower($data['email']),
+                'password' => $data['password'], 'role' => \App\Enums\UserRole::CUSTOMER,
+                'is_active' => true,
+            ]);
+            $this->auditLog->record($user, 'auth.registered', $user, after: ['role' => 'CUSTOMER']);
+            return $user;
+        });
+
+        return (new UserResource($user))->response()->setStatusCode(201);
+    }
+
     public function user(Request $request): UserResource
     {
         return new UserResource($request->user());

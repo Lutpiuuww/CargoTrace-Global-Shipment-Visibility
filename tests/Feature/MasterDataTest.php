@@ -77,16 +77,16 @@ class MasterDataTest extends TestCase
         Sanctum::actingAs($admin);
 
         $response = $this->postJson('/api/carriers', [
-            'name' => 'Atlas Cargo',
-            'code' => ' atlas-1 ',
+            'name' => 'Atlas Freight Network',
+            'code' => ' atfx ',
             'actor_id' => 999999,
-        ])->assertCreated()->assertJsonPath('data.code', 'ATLAS-1')->assertJsonPath('data.is_active', true);
+        ])->assertCreated()->assertJsonPath('data.code', 'ATFX')->assertJsonPath('data.is_active', true);
         $carrierId = $response->json('data.id');
 
         $this->patchJson("/api/carriers/{$carrierId}", [
-            'name' => 'Atlas Freight',
-            'code' => 'ATLAS-1',
-        ])->assertOk()->assertJsonPath('data.name', 'Atlas Freight');
+            'name' => 'BlueHarbor Logistics',
+            'code' => 'BHLX',
+        ])->assertOk()->assertJsonPath('data.name', 'BlueHarbor Logistics');
         $this->deleteJson("/api/carriers/{$carrierId}")->assertNoContent();
 
         $this->assertDatabaseHas('carriers', ['id' => $carrierId, 'is_active' => false]);

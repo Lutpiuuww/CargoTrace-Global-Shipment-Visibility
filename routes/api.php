@@ -9,14 +9,18 @@ use App\Http\Controllers\Api\FacilityMapController;
 use App\Http\Controllers\Api\SessionController;
 use App\Http\Controllers\Api\ShipmentController;
 use App\Http\Controllers\Api\ShipmentExceptionController;
+use App\Http\Controllers\Api\AssistantController;
 use Illuminate\Support\Facades\Route;
 
+Route::post('/register', [SessionController::class, 'register'])->middleware('throttle:5,1');
 Route::post('/login', [SessionController::class, 'login'])->middleware('throttle:5,1');
 Route::post('/logout', [SessionController::class, 'logout'])->middleware('auth:sanctum');
 
 Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::get('/user', [SessionController::class, 'user']);
+    Route::post('/assistant/chat', [AssistantController::class, 'chat'])->middleware('throttle:8,1');
     Route::get('/workspace/summary', [WorkspaceController::class, 'summary']);
+    Route::get('/workspace/insights', [WorkspaceController::class, 'insights']);
     Route::get('/workspace/operations', [WorkspaceController::class, 'operations']);
     Route::get('/map/facilities', [FacilityMapController::class, 'index'])->middleware('throttle:5,1');
     Route::get('/notifications', [NotificationController::class, 'index']);

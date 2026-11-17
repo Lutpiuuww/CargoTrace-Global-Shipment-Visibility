@@ -7,7 +7,7 @@
             const visible = input.type === 'password';
             input.type = visible ? 'text' : 'password';
             button.setAttribute('aria-pressed', String(visible));
-            button.setAttribute('aria-label', visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+            button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
             button.querySelector('[data-eye-slash]')?.toggleAttribute('hidden', !visible);
         });
     });
@@ -27,8 +27,8 @@
         overlay.className = 'globe-entry';
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-modal', 'true');
-        overlay.setAttribute('aria-label', 'Memasuki CargoTrace');
-        overlay.innerHTML = '<canvas aria-hidden="true"></canvas><div class="globe-entry-copy"><span>CargoTrace</span><p>Setiap kiriman, terhubung.</p></div><button type="button" class="entry-skip">Lewati animasi</button>';
+        overlay.setAttribute('aria-label', 'Entering CargoTrace');
+        overlay.innerHTML = '<canvas aria-hidden="true"></canvas><div class="globe-entry-copy"><span>CargoTrace</span><p>Every shipment, connected.</p></div><button type="button" class="entry-skip">Skip introduction</button>';
         document.body.append(overlay);
         const shell = document.getElementById('shell');
         const previousFocus = document.activeElement;
@@ -64,11 +64,11 @@
         reducedMotion.addEventListener('change', close);
         overlay.querySelector('button').onclick = close;
         overlay.querySelector('button').focus({ preventScroll: true });
-        timer = setTimeout(close, 9000);
-        import('/js/globe-scene.js?v=20261104-2').then(({ mountGlobe }) => {
+        timer = setTimeout(close, 3500);
+        import('/js/globe-scene.js?v=20261117-1').then(({ mountGlobe }) => {
             if (finished) return;
             globe = mountGlobe(canvas, { onComplete: close });
-            exitTimer = setTimeout(() => overlay.classList.add('is-exiting'), 4900);
+            exitTimer = setTimeout(() => overlay.classList.add('is-exiting'), 2600);
         }).catch(close);
     }
 

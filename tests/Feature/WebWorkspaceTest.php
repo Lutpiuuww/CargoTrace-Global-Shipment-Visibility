@@ -17,10 +17,10 @@ class WebWorkspaceTest extends TestCase
     {
         $this->get('/')->assertRedirect('/app');
         $this->get('/app')->assertRedirect('/login');
-        $this->get('/login')->assertOk()->assertSee('Selamat datang kembali.');
+        $this->get('/login')->assertOk()->assertSee('Welcome back.');
         $user = User::factory()->create(['role' => UserRole::CUSTOMER]);
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/app');
-        $this->get('/app')->assertOk()->assertSee('CargoTrace')->assertSee('Peta global');
+        $this->get('/app')->assertOk()->assertSee('CargoTrace')->assertSee('Global map');
         $this->post('/logout')->assertRedirect('/login');
         $this->get('/app')->assertRedirect('/login');
     }

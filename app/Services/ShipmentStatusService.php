@@ -79,14 +79,14 @@ class ShipmentStatusService
                 'occurred_at' => $event->occurred_at->toISOString(),
             ]);
             $message = match ($nextStatus) {
-                ShipmentStatus::BOOKED => $lockedShipment->shipment_number.' sudah dijadwalkan untuk dikirim ke '.$lockedShipment->destination->name.'.',
-                ShipmentStatus::PICKED_UP => $lockedShipment->shipment_number.' sudah dijemput dan mulai menuju '.$lockedShipment->destination->name.'.',
-                ShipmentStatus::IN_TRANSIT => $lockedShipment->shipment_number.' sedang dalam perjalanan menuju '.$lockedShipment->destination->name
-                    .($location ? '. Pembaruan lokasi: '.$location->name.'.' : '. Lokasi terbaru belum dicatat.'),
-                ShipmentStatus::DELIVERED => $lockedShipment->shipment_number.' telah tiba di tujuan '.$lockedShipment->destination->name.'.',
-                default => $lockedShipment->shipment_number.' mendapat pembaruan status '.$nextStatus->value.'.',
+                ShipmentStatus::BOOKED => $lockedShipment->shipment_number.' is booked for delivery to '.$lockedShipment->destination->name.'.',
+                ShipmentStatus::PICKED_UP => $lockedShipment->shipment_number.' has been picked up and is heading to '.$lockedShipment->destination->name.'.',
+                ShipmentStatus::IN_TRANSIT => $lockedShipment->shipment_number.' is in transit to '.$lockedShipment->destination->name
+                    .($location ? '. Location update: '.$location->name.'.' : '. No recent location is recorded.'),
+                ShipmentStatus::DELIVERED => $lockedShipment->shipment_number.' has arrived at '.$lockedShipment->destination->name.'.',
+                default => $lockedShipment->shipment_number.' has a status update: '.$nextStatus->value.'.',
             };
-            $this->notifications->send($lockedShipment, 'STATUS_UPDATED', 'Pembaruan pengiriman', $message);
+            $this->notifications->send($lockedShipment, 'STATUS_UPDATED', 'Shipment update', $message);
 
             return $lockedShipment;
         });

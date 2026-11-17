@@ -10,5 +10,7 @@ Route::middleware('guest')->group(function () {
 });
 Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/app', [AppController::class, 'index'])->name('app');
+    Route::get('/shipments/{shipment}/report.pdf', \App\Http\Controllers\Web\ShipmentReportController::class)
+        ->whereNumber('shipment')->middleware('throttle:20,1')->name('shipments.report');
     Route::post('/logout', [AppController::class, 'logout'])->name('logout');
 });

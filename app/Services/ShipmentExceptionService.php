@@ -56,8 +56,8 @@ class ShipmentExceptionService
                 'status' => ExceptionStatus::OPEN->value,
                 'detected_at' => $exception->detected_at->toISOString(),
             ]);
-            $this->notifications->send($shipment, 'EXCEPTION_UPDATED', 'Kendala pengiriman dilaporkan',
-                $shipment->shipment_number.' memiliki kendala '.strtolower(str_replace('_', ' ', $type->value)).'. Silakan periksa detail dan tindak lanjutnya.');
+            $this->notifications->send($shipment, 'EXCEPTION_UPDATED', 'Shipment issue reported',
+                $shipment->shipment_number.' has an issue: '.strtolower(str_replace('_', ' ', $type->value)).'. Review its details and follow-up actions.');
 
             return $exception;
         });
@@ -114,8 +114,8 @@ class ShipmentExceptionService
                 'resolved_at' => $lockedException->resolved_at?->toISOString(),
             ]);
             if ($nextStatus !== $currentStatus) {
-                $this->notifications->send($lockedException->shipment, 'EXCEPTION_UPDATED', 'Status kendala diperbarui',
-                    'Kendala pada '.$lockedException->shipment->shipment_number.' kini berstatus '.strtolower($nextStatus->value).'.');
+                $this->notifications->send($lockedException->shipment, 'EXCEPTION_UPDATED', 'Exception status updated',
+                    'The issue for '.$lockedException->shipment->shipment_number.' is now '.strtolower($nextStatus->value).'.');
             }
 
             return $lockedException;
