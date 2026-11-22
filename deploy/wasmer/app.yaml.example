@@ -1,0 +1,38 @@
+kind: wasmer.io/App.v0
+name: cargotrace
+owner: Lutpiuuww
+package: .
+debug: false
+redirect:
+  force_https: true
+scaling:
+  mode: single_concurrency
+locality:
+  regions:
+    - fr-roub1
+capabilities:
+  database:
+    engine: mysql
+  cdn_cache:
+    enabled: false
+env:
+  APP_NAME: CargoTrace
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_LOCALE: en
+  APP_FALLBACK_LOCALE: en
+  DB_CONNECTION: mysql
+  SESSION_DRIVER: database
+  SESSION_SECURE_COOKIE: "true"
+  SESSION_HTTP_ONLY: "true"
+  SESSION_SAME_SITE: lax
+  SESSION_ENCRYPT: "true"
+  CACHE_STORE: database
+  QUEUE_CONNECTION: sync
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: warning
+  FILESYSTEM_DISK: local
+  TRUSTED_PROXIES: "*"
+  LARAVEL_STORAGE_PATH: /tmp/cargotrace/storage
+  VIEW_COMPILED_PATH: /tmp/cargotrace/storage/framework/views
+  GROQ_MODEL: openai/gpt-oss-20b

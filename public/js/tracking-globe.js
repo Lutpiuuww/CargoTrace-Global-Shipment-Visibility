@@ -39,7 +39,7 @@ export function mountTrackingGlobe(canvas, { shipments, select, status }) {
         for(const [id,entry] of records)if(!ids.has(id)){disposeObject(entry.model);disposeObject(entry.line);records.delete(id);}
         for(const shipment of data){
             const id=String(shipment.id), coordinate=[shipment.latitude,shipment.longitude];
-            const route=(shipment.is_demo?shipment.demo_route_points||[]:[]).filter(validCoordinate);
+            const route=(shipment.planned_route_points ?? shipment.demo_route_points ?? []).filter(validCoordinate);
             if(!validCoordinate(coordinate)&&!route.length)continue;
             const signature=JSON.stringify([shipment.transport_mode,route,shipment.latest_event_at,shipment.status,coordinate]);
             const old=records.get(id);if(old?.signature===signature){old.shipment=shipment;continue;}
@@ -50,7 +50,7 @@ export function mountTrackingGlobe(canvas, { shipments, select, status }) {
                 for(let i=0;i<=160;i++)points.push(new THREE.Vector3(...unitPosition(interpolateRoute(route,i/160))).multiplyScalar(1.006+(shipment.transport_mode==='AIR'?.055*Math.sin(Math.PI*i/160):0)));
                 line.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:palette[shipment.transport_mode]||palette.OTHER,transparent:true,opacity:.24})));
             }
-            records.set(id,{shipment,model,line,route,journey:CargoMotion.plan(route,shipment.transport_mode),signature,progress:nearestProgress(route,coordinate),coordinate:validCoordinate(coordinate)?coordinate:route[0]});
+            records.set(id,{shipment,model,line,route,journey:CargoMotion.plan(route,shipment.transport_mode),signature,progress:nearestProgress(route,coordinate),coordinate:shipment.status==='DELIVERED'&&route.length?route.at(-1):validCoordinate(coordinate)?coordinate:route[0]});
         }
         filter(mode,search);
     }
@@ -59,7 +59,7 @@ export function mountTrackingGlobe(canvas, { shipments, select, status }) {
         entry.model.visible=(mode==='ALL'||entry.shipment.transport_mode===mode)&&(!search||text.includes(search));entry.line.visible=entry.model.visible;
     }}
     function focus(latitude,longitude){focusTarget={yaw:Math.PI/2+longitude*Math.PI/180,pitch:latitude*Math.PI/180};if(reduced.matches){yaw=focusTarget.yaw;pitch=focusTarget.pitch;focusTarget=null;}}
-    function selectShipment(id){selected=id==null?null:String(id);for(const [key,entry]of records){entry.line.traverse(child=>{if(child.material){child.material.opacity=selected===key ? .9 : .18;}});}const entry=records.get(selected);if(entry)focus(...(interpolateRoute(entry.route,entry.progress)||entry.coordinate));}
+    function selectShipment(id){selected=id==null?null:String(id);for(const [key,entry]of records){entry.line.traverse(child=>{if(child.material){child.material.opacity=selected===key ? .9 : .18;}});}const entry=records.get(selected);if(entry)focus(...(entry.shipment.status==='IN_TRANSIT' && entry.route.length>1 ? CargoMotion.sample(entry.journey,entry.progress) : entry.coordinate));}
     const up=new THREE.Vector3(),forward=new THREE.Vector3(),right=new THREE.Vector3(),basis=new THREE.Matrix4();
     let firstSize=true;
     function resize(){const bounds=canvas.getBoundingClientRect();if(bounds.width<1||bounds.height<1)return;renderer.setSize(bounds.width,bounds.height,false);camera.aspect=bounds.width/bounds.height;camera.updateProjectionMatrix();if(firstSize){distance=Math.max(3.8,1.12/Math.tan(19*Math.PI/180)/camera.aspect);firstSize=false;}}
@@ -75,7 +75,7 @@ export function mountTrackingGlobe(canvas, { shipments, select, status }) {
         for(const [id,entry]of records){
             if(!entry.model.visible)continue;
             const illustrative=entry.route.length>1&&entry.shipment.status==='IN_TRANSIT';
-            if(illustrative&&!paused&&selected!==id)entry.progress=CargoMotion.advance(entry.progress,elapsed,entry.journey);
+            if(illustrative&&!paused&&selected!==id)entry.progress=CargoMotion.estimate(entry.shipment,entry.journey) ?? CargoMotion.advance(entry.progress,elapsed,entry.journey);
             const coordinate=illustrative?CargoMotion.sample(entry.journey,entry.progress):entry.coordinate;
             const altitude=illustrative&&entry.shipment.transport_mode==='AIR'?.055*Math.sin(Math.PI*entry.progress):0;
             const position=new THREE.Vector3(...unitPosition(coordinate)).multiplyScalar(1.018+altitude);entry.model.position.copy(position);up.copy(position).normalize();

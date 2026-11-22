@@ -23,6 +23,7 @@
       <button data-view="map" class="nav-item">Global map</button>
       <button data-view="exceptions" class="nav-item operational">Exceptions</button>
       <button data-view="notifications" class="nav-item">Notifications <span id="nav-unread"></span></button>
+      <a href="{{ route('orders.index') }}" class="nav-item">Orders &amp; payments</a>
       <button data-view="carriers" class="nav-item operational">Carriers</button>
       <button data-view="locations" class="nav-item operational">Locations</button>
       <button data-view="users" class="nav-item administrator">Users</button>
@@ -55,6 +56,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous" defer></script>
 <script src="{{ asset('js/locale-catalog.js') }}?v={{ filemtime(public_path('js/locale-catalog.js')) }}" defer></script>
+<script src="{{ asset('js/booking-locale.js') }}?v={{ filemtime(public_path('js/booking-locale.js')) }}" defer></script>
 <script src="{{ asset('js/i18n.js') }}?v={{ filemtime(public_path('js/i18n.js')) }}" defer></script>
 <script src="{{ asset('js/cargotrace.js') }}?v={{ filemtime(public_path('js/cargotrace.js')) }}" defer></script>
 <script src="{{ asset('js/cargo-motion.js') }}?v={{ filemtime(public_path('js/cargo-motion.js')) }}" defer></script>

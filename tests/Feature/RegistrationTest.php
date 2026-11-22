@@ -17,6 +17,22 @@ class RegistrationTest extends TestCase
             'password' => 'CargoTrace2026!', 'password_confirmation' => 'CargoTrace2026!'];
     }
 
+    public function test_new_customer_can_register_from_login_and_start_a_booking(): void
+    {
+        $this->get('/login')->assertOk()->assertSee(route('register'));
+        $this->get('/register')->assertOk()->assertSee('Use at least 12 characters.');
+        $this->from('/register')->post('/register', $this->payload() + ['role' => 'ADMINISTRATOR'])
+            ->assertRedirect('/register')->assertSessionHasErrors('role');
+        $this->assertGuest();
+        $this->post('/register', $this->payload())->assertRedirect('/app');
+        $user = User::where('email', 'new@example.test')->firstOrFail();
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame('CUSTOMER', $user->role->value);
+        $this->get('/app')->assertOk();
+        $this->get('/orders/new')->assertOk();
+        $this->get('/orders/tariffs')->assertForbidden();
+    }
+
     public function test_registration_creates_a_customer_with_hashed_password_and_audit(): void
     {
         $this->postJson('/api/register', $this->payload())->assertCreated()

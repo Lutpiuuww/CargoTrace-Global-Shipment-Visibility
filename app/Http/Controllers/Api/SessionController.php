@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Services\CustomerRegistration;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -66,29 +67,9 @@ class SessionController extends Controller
         return response()->json(['data' => (new UserResource($user))->resolve($request)]);
     }
 
-    public function register(Request $request): JsonResponse
+    public function register(Request $request, CustomerRegistration $registration): JsonResponse
     {
-        if (is_string($request->input('email'))) {
-            $request->merge(['email' => strtolower(trim($request->input('email')))]);
-        }
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:12', 'max:128', 'confirmed'],
-            'role' => ['prohibited'],
-            'is_active' => ['prohibited'],
-        ]);
-
-        $user = DB::transaction(function () use ($data) {
-            $user = User::create([
-                'name' => $data['name'], 'email' => strtolower($data['email']),
-                'password' => $data['password'], 'role' => \App\Enums\UserRole::CUSTOMER,
-                'is_active' => true,
-            ]);
-            $this->auditLog->record($user, 'auth.registered', $user, after: ['role' => 'CUSTOMER']);
-            return $user;
-        });
-
+        $user = $registration->create($request);
         return (new UserResource($user))->response()->setStatusCode(201);
     }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Services\CustomerRegistration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,6 +15,14 @@ class AppController extends Controller
     public function loginPage(): View
     {
         return view('auth.login');
+    }
+
+    public function register(Request $request, CustomerRegistration $registration): RedirectResponse
+    {
+        Auth::login($registration->create($request));
+        $request->session()->regenerate();
+
+        return redirect()->route('app');
     }
 
     public function login(Request $request): RedirectResponse

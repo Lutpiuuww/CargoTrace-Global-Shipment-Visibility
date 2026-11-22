@@ -32,7 +32,17 @@ class WorkspaceController extends Controller
         $totalCargoValue = (float) DB::table('shipment_items')->whereIn('shipment_id', $ids)->sum('declared_value');
         $statusCounts = (clone $query)->select('status', DB::raw('COUNT(*) as total'))
             ->groupBy('status')->pluck('total', 'status');
+        $bookings = [];
+        if ($request->user()->role === UserRole::CUSTOMER) {
+            $orders = \App\Models\ShipmentOrder::where('customer_id', $request->user()->id)->whereNull('shipment_id');
+            $bookings = [
+                'awaiting_schedule' => (clone $orders)->where('payment_status', 'PAID')->count(),
+                'awaiting_payment' => (clone $orders)->where('payment_status', '!=', 'PAID')->where('payment_due_at', '>', now())->count(),
+                'total' => $orders->count(),
+            ];
+        }
         return response()->json(['data' => [
+            'bookings' => $bookings,
             'shipments' => (clone $query)->count(),
             'status_counts' => $statusCounts,
             'in_transit' => (clone $query)->where('status', 'IN_TRANSIT')->count(),
@@ -103,6 +113,7 @@ class WorkspaceController extends Controller
                     'cargo_type' => $shipment->cargo_type,
                     'transport_mode' => $shipment->transport_mode,
                     'is_demo' => (bool) $shipment->is_demo,
+                    'planned_route_points' => $shipment->mapRoute(),
                     'demo_route_points' => $shipment->is_demo ? $shipment->demo_route_points : null,
                     'origin' => $shipment->origin?->name,
                     'destination' => $shipment->destination?->name,

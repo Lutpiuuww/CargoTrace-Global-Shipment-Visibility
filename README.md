@@ -1,11 +1,15 @@
 # CargoTrace — Global Shipment Visibility & Multi-Modal Tracking Platform
 
+Source repository: [Lutpiuuww/CargoTrace-Global-Shipment-Visibility](https://github.com/Lutpiuuww/CargoTrace-Global-Shipment-Visibility).
+
+[Local installation](#local-installation--setup-guide) · [Wasmer Edge preparation](docs/deploy-wasmer.md) · [REST API](#rest-api-reference)
+
 ![Laravel](https://img.shields.io/badge/Laravel-13.x-FF2D20?style=for-the-badge&logo=laravel)
 ![PHP](https://img.shields.io/badge/PHP-8.3+-777BB4?style=for-the-badge&logo=php)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0+-4479A1?style=for-the-badge&logo=mysql)
 ![Leaflet](https://img.shields.io/badge/Leaflet-1.9.4-199900?style=for-the-badge&logo=leaflet)
 ![OpenStreetMap](https://img.shields.io/badge/Map-OpenStreetMap-7EBC6F?style=for-the-badge&logo=openstreetmap)
-![PHPUnit](https://img.shields.io/badge/Tests-80%20Passed%20%7C%201289%20Assertions-success?style=for-the-badge)
+![PHPUnit](https://img.shields.io/badge/Tests-102%20Passed%20%7C%201536%20Assertions-success?style=for-the-badge)
 
 CargoTrace is an educational shipment visibility platform built with **Laravel 13**, **MySQL 8**, **Vanilla JavaScript**, and **Leaflet.js + OpenStreetMap**. Developed as a capstone portfolio project for the Web Programming 2 final evaluation (UAS), it combines shipment records, tracking events, weather lookups, and clearly labeled simulated Air Freight, Ocean Maritime, and Land Logistics routes.
 
@@ -14,6 +18,30 @@ The platform supports a worldwide reference network spanning Asia-Pacific, Europ
 ---
 
 ## Key Capabilities & Features
+
+### Pre-deployment audit (20 November 2026)
+
+Archived shipments now retain usable booking history and test invoices without broken tracking links. Deployment checks include the complete core/booking schema and an active administrator; an unconfigured optional assistant no longer blocks core readiness. The Wasmer package has been refreshed to include customer bookings and simulated payments. **100 backend tests / 1,466 assertions**, existing UI/motion/locale checks, Composer validation and native-PHP HTTP checks against the production package passed. The production dependency audit reported no advisories or abandoned packages.
+
+Checkout offers QRIS, virtual account, card and crypto. Confirmation records an internal payment without transferring funds or requiring gateway credentials. Staff can filter bookings by payment method. Actual Wasmer runtime, managed MySQL and public HTTPS workflows still require the owner's hosted verification. Read the [release findings, fixes and remaining boundaries](docs/release-audit-2026-11-20.md).
+
+### Customer booking and internal test payments (18 November 2026)
+
+Customer tracking shows unassigned bookings separately from operational shipments. A paid booking awaits staff scheduling. Both map views use the same approximate route and estimated progress for scheduled bookings in transit. Delivery places the marker at the destination. Recorded checkpoints remain available in shipment details.
+
+New customers can choose **Create account** on the sign-in page, register with their name, email and a password of at least 12 characters, and enter the customer portal immediately. Staff and administrator accounts remain administrator-managed.
+
+Customers can book a listed route, calculate IDR shipping from actual/volumetric weight and optional packing, then run an internal payment simulation. Successful test payments unlock a test invoice PDF; staff separately assign the carrier and schedule to create the operational shipment. Administrators manage example tariffs. No gateway account, payment API key or real money is involved. These example tariffs are not carrier quotes, and test payments must not be counted as actual revenue.
+
+After installing, run `php artisan migrate` and optionally `php artisan cargotrace:seed-booking-rates` to add ten example corridors without replacing existing rates or shipment records. Open **Orders & payments** in the workspace. Read [setup, role workflow, pricing rules and simulator limitations](docs/booking-simulator.md).
+
+Verification: **97 backend tests / 1,442 assertions** passed. Browser QA exercised quote recalculation, failed/successful test payments, PDF download, staff scheduling, Indonesian/Arabic navigation and 390/768 px layouts against a disposable database. The new tests also cover JSON session serialization, quote expiry, price tampering, duplicate requests, ownership and role restrictions.
+
+### Wasmer Edge preparation (17 November 2026)
+
+Wasmer deployment configuration and a secret-free local package builder are available in `deploy/wasmer` and `tools/prepare-wasmer.ps1`. The profile uses managed MySQL, persistent database sessions/cache, HTTPS cookies, synchronous queues and an explicit Laravel router. Composer now resolves against PHP 8.3.4 while retaining Laravel 13. The deployment owner remains responsible for cloud login, secrets, data initialization/import and publication; no automatic deployment workflow was added.
+
+Verification: **84 tests / 1,312 assertions**, production package build, local Wasmer manifest check and native-PHP release HTTP smoke tests passed. Actual Wasmer PHP execution could not be verified because the Windows runtime crashed before the app ran. Read [deployment steps, configuration and remaining runtime checks](docs/deploy-wasmer.md) before publishing.
 
 ### Natural maps, motion and movable assistant (17 November 2026)
 
@@ -263,9 +291,9 @@ php vendor/bin/phpunit --do-not-cache-result
 
 ### Verified Test Evidence
 ```
-Verified 14 November 2026: 63 tests passed (1213 assertions).
+Verified 22 November 2026: 102 tests passed (1536 assertions).
 Runtime: PHP 8.5.12, PHPUnit 12.5.42, SQLite in memory.
-Latest run: approximately 3 seconds.
+Result: full backend suite passed.
 ```
 
 Coverage highlights:
@@ -276,30 +304,39 @@ Coverage highlights:
 - `ExternalWeatherApiTest`: Open-Meteo adapter normalization, HTTP failure tolerance, safe 503 fallback.
 - `OperationsMapTest`: Idempotent transport seeders, three-mode exposure (Air, Sea, Land), boundary validation.
 - `WebWorkspaceTest`: Session-to-API access, customer isolation, role-based view enforcement.
+- `BookingTest`: Quote integrity, payment retries, invoice ownership, scheduling and archived-shipment history.
+- `DeploymentTest`: First-admin creation, database readiness, optional assistant configuration and same-origin authentication.
 
 ---
 
 ## Local Installation & Setup Guide
 
 ### System Requirements
-- **PHP**: 8.3+ (as required by `composer.json`)
+- **Git**: available in your terminal to clone the repository
+- **PHP**: 8.3.4+ with the extensions required by Composer; check the active CLI version with `php -v`
 - **Composer**: 2.7+
 - **MySQL**: 8.0+
-- **Node.js & npm** (optional for asset inspection; styles and scripts run natively with zero build required)
+- **Node.js**: required to rebuild the served CSS bundle with `node tools/build-styles.cjs`. The current Blade workspace does not require an npm install or Vite development server.
+
+The commands below use PowerShell. Start your MySQL service before the database steps. PHP bundled with an older local server stack may be too old; the PHP executable on your terminal path must meet the requirement above.
 
 ### Step 1: Environment Setup
-Clone or enter the project directory and configure the environment:
+From the parent folder where you want to store the project:
 
 ```powershell
-Set-Location -Path "C:\Coding\CargoTrace-agy"
+git clone https://github.com/Lutpiuuww/CargoTrace-Global-Shipment-Visibility.git
+Set-Location CargoTrace-Global-Shipment-Visibility
 composer install
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 php artisan key:generate
 ```
 
+Generate the application key once for a fresh installation. If you already have a working checkout, enter that folder instead of cloning again, keep its `.env` and `APP_KEY`, and skip key generation.
+
 ### Step 2: Database Configuration
-Open `.env` and verify your MySQL credentials:
+Create an empty MySQL database named `cargotrace` using your database administration tool. Open `.env` and set the local URL and your own MySQL credentials:
 ```env
+APP_URL=http://127.0.0.1:8000
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
@@ -309,28 +346,40 @@ DB_PASSWORD=
 SEED_DEMO_PASSWORD=replace-with-a-private-password-of-at-least-12-characters
 ```
 
-### Step 3: Run Migrations & Comprehensive Seeders
-Execute database migrations and populate the Aceh, North Sumatra, and Global demo fleets:
+### Step 3: Create the Schema and Choose Initial Data
+Create the database tables:
 
 ```powershell
-# Run database schema migrations
 php artisan migrate
+```
 
+For a fresh local evaluation database, the following optional seeders add test accounts, shipments and reference locations. Set your own `SEED_DEMO_PASSWORD` of at least 12 characters before running them:
+
+```powershell
 # Seed base accounts, carriers, locations, and 30 sample shipments
 php artisan db:seed
 php artisan db:seed --class=DemoTransportSeeder # adds 36 simulated air, sea, and land shipments
 php artisan db:seed --class=GlobalNetworkSeeder # adds missing worldwide reference hubs only
 ```
 
+`DemoTransportSeeder` deletes and replaces existing shipments marked `is_demo`. Use these sample-data steps only on a disposable local database, not on an existing operational database. To start with an empty shipment database instead, skip the sample seeders and create an administrator with `php artisan cargotrace:create-admin`; that account can create users and master data through the application. Public database initialization/import is covered in the [Wasmer guide](docs/deploy-wasmer.md).
+
 ### Step 4: Start the Development Server
 Launch the local web server:
 
 ```powershell
+node tools/build-styles.cjs
 php artisan serve
 ```
 Open your browser and navigate to: `http://127.0.0.1:8000`
 
 After editing CSS sources, rebuild the served bundle with `node tools/build-styles.cjs`. Run `node tools/ui-smoke.cjs` for the role renderer checks. For a custom local port, include the exact host and port in `SANCTUM_STATEFUL_DOMAINS` so same-origin web sessions can call the API. Public deployment configuration and remaining boundaries are documented in [release notes](docs/global-release.md).
+
+The chatbot is optional: set `GROQ_API_KEY` only in your private `.env`, then run `php artisan config:clear` if configuration was cached. Never add `.env`, API keys or database credentials to GitHub.
+
+### Wasmer Edge
+
+Follow the [Wasmer Edge guide](docs/deploy-wasmer.md) to generate the release package. Its default namespace is `Lutpiuuww`; confirm that it also exists in your Wasmer account. GitHub publishing and Wasmer deployment are separate owner-run steps. The preparation script does not commit, push or deploy anything.
 
 ---
 

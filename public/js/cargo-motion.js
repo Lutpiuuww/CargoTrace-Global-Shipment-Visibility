@@ -42,5 +42,25 @@
     function advance(progress, elapsed, journey) {
         return clamp(progress + Math.max(0, Math.min(100, elapsed)) / journey.duration);
     }
-    globalThis.CargoMotion = {plan, sample, position, advance};
+    function estimate(shipment, journey, now = Date.now()) {
+        const stamp = Math.max(Date.parse(shipment.position_at) || 0, Date.parse(shipment.expected_departure_at) || 0);
+        const arrival = Date.parse(shipment.eta_at || shipment.expected_arrival_at);
+        if (shipment.is_demo || !stamp || !Number.isFinite(arrival) || !journey.route.length) return null;
+        const key = [shipment.latitude, shipment.longitude].join(',');
+        if (journey.anchorKey !== key) {
+            const recorded = vector([Number(shipment.latitude), Number(shipment.longitude)]);
+            let best = -Infinity;
+            journey.anchor = 0;
+            for (let i = 0; i <= 100; i++) {
+                const unit = vector(sample(journey, i / 100));
+                const proximity = unit.reduce((sum, n, index) => sum + n * recorded[index], 0);
+                if (proximity > best) { best = proximity; journey.anchor = i / 100; }
+            }
+            journey.anchorKey = key;
+        }
+        const duration = arrival > stamp ? arrival - stamp : journey.distanceKm / journey.speedKmh * 3600000;
+        if (!(duration > 0)) return journey.anchor;
+        return journey.anchor + (1 - journey.anchor) * Math.min(.99, clamp((now - stamp) / duration));
+    }
+    globalThis.CargoMotion = {plan, sample, position, advance, estimate};
 })();

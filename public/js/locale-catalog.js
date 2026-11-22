@@ -2,6 +2,15 @@
 window.CargoLocaleCatalog = {
     languages:[['en','English'],['id','Bahasa Indonesia'],['ms','Bahasa Melayu'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['ar','العربية'],['zh','中文'],['ja','日本語']],
     rows:{
+        'Awaiting payment':['Menunggu pembayaran','Menunggu bayaran','Pendiente de pago','En attente de paiement','Zahlung ausstehend','Aguardando pagamento','بانتظار الدفع','等待付款','支払い待ち'],
+        'Estimated vehicle positions':['Perkiraan posisi kendaraan','Anggaran kedudukan kenderaan','Posiciones estimadas','Positions estimées','Geschätzte Fahrzeugpositionen','Posições estimadas','مواقع المركبات التقديرية','车辆预计位置','推定車両位置'],
+        'Create your customer account':["Buat akun pelanggan", "Buka akaun pelanggan", "Crea tu cuenta de cliente", "Créez votre compte client", "Kundenkonto erstellen", "Crie sua conta de cliente", "أنشئ حساب العميل", "创建客户账户", "お客様アカウントを作成"],
+        'Create account':["Daftar", "Daftar", "Crear cuenta", "Créer un compte", "Konto erstellen", "Criar conta", "إنشاء حساب", "注册", "アカウント作成"],
+        'Already have an account?':["Sudah punya akun?", "Sudah ada akaun?", "¿Ya tienes cuenta?", "Vous avez déjà un compte ?", "Schon ein Konto?", "Já tem uma conta?", "لديك حساب؟", "已有账户？", "登録済みですか？"],
+        'New to CargoTrace?':["Belum punya akun?", "Belum ada akaun?", "¿Aún no tienes cuenta?", "Vous découvrez CargoTrace ?", "Neu bei CargoTrace?", "Novo no CargoTrace?", "جديد في CargoTrace؟", "还没有账户？", "初めてご利用ですか？"],
+        'Use at least 12 characters.':["Gunakan minimal 12 karakter.", "Gunakan sekurang-kurangnya 12 aksara.", "Usa al menos 12 caracteres.", "Utilisez au moins 12 caractères.", "Mindestens 12 Zeichen verwenden.", "Use pelo menos 12 caracteres.", "استخدم 12 حرفًا على الأقل.", "请至少输入12个字符。", "12文字以上で入力してください。"],
+        'Confirm password':["Konfirmasi kata sandi", "Sahkan kata laluan", "Confirmar contraseña", "Confirmer le mot de passe", "Passwort bestätigen", "Confirmar senha", "تأكيد كلمة المرور", "确认密码", "パスワードを確認"],
+        'Book your first shipment':["Pesan pengiriman pertama", "Tempah penghantaran pertama", "Reserva tu primer envío", "Réservez votre premier envoi", "Erste Sendung buchen", "Reserve seu primeiro envio", "احجز شحنتك الأولى", "预订首个货件", "初めての配送を予約"],
         'Terrain':['Topografi','Topografi','Relieve','Relief','Gelände','Relevo','التضاريس','地形','地形'],
         'AI-generated guidance':['Panduan yang dihasilkan AI','Panduan dijana AI','Guía generada por IA','Conseils générés par IA','KI-generierte Hinweise','Orientação gerada por IA','إرشادات مولدة بالذكاء الاصطناعي','AI 生成的指引','AIによるガイダンス'],
         'Assistant conversation':['Percakapan asisten','Perbualan pembantu','Conversación con el asistente','Conversation avec l’assistant','Assistentengespräch','Conversa com o assistente','محادثة المساعد','助手对话','アシスタントとの会話'],

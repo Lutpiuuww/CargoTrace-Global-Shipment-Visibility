@@ -105,9 +105,33 @@ dashboard = async function () {
     renderStaffDashboard(data, ops, shipments, role);
 };
 
+let customerSummarySnapshot = '';
+let refreshingSummary = false;
+setInterval(async () => {
+    const portal = document.querySelector('.client-portal');
+    if (!portal || document.hidden || refreshingSummary || state.view !== 'dashboard') return;
+    refreshingSummary = true;
+    try {
+        const {data} = await api('/workspace/summary');
+        if (JSON.stringify(data) !== customerSummarySnapshot && portal.isConnected) {
+            const y = window.scrollY;
+            await render();
+            if (state.view === 'dashboard') window.scrollTo(0, y);
+        }
+    } catch (_) {
+        // Keep the last loaded dashboard during a connection interruption.
+    } finally {
+        refreshingSummary = false;
+    }
+}, 30000);
+
 function renderCustomerDashboard(data, ops, shipments) {
     window.currentCustomerShipments = shipments;
     const total = Number(data.shipments ?? shipments.length);
+    const bookings = data.bookings || {};
+    customerSummarySnapshot = JSON.stringify(data);
+    const bookingLink = (label, count) => count ? '<a class="button subtle" href="/orders"><span>' + label + '</span> (' + Number(count) + ')</a>' : '';
+    const bookingLinks = bookingLink('Awaiting staff scheduling', bookings.awaiting_schedule) + bookingLink('Awaiting payment', bookings.awaiting_payment);
     const transit = Number(data.in_transit || 0), delivered = Number(data.delivered || 0);
     const waiting = Math.max(0, total - transit - delivered);
     const delayed = Number(data.delayed || 0), issues = Number(data.open_exceptions || 0);
@@ -119,11 +143,13 @@ function renderCustomerDashboard(data, ops, shipments) {
             '<section class="customer-portal-header client-hero" aria-labelledby="client-title">' +
                 '<img class="customer-hero-image" src="/images/cargotrace-panorama.webp" width="2172" height="724" fetchpriority="high" alt="Cargo transport by road, sea and air">' +
                 '<div class="customer-hero-copy"><span class="client-eyebrow">CARGOTRACE / CUSTOMER PORTAL</span><h1 id="client-title">Every journey.<br><em>Within reach.</em></h1><p class="customer-portal-subtitle">Welcome, ' + e(user.name) + '. <br>Follow your shipments from departure to arrival.</p></div>' +
-                '<div class="customer-header-actions"><button type="button" class="button primary" data-view="shipments">My shipments</button><button type="button" class="button subtle" data-view="map">Open tracking map</button></div>' +
+                (total === 0 && !data.bookings?.total ? '<div class="customer-header-actions"><span>No shipments yet</span><a class="button primary" href="/orders/new">Book your first shipment</a></div>' :
+                '<div class="customer-header-actions"><button type="button" class="button primary" data-view="shipments">My shipments</button><button type="button" class="button subtle" data-view="map">Open tracking map</button></div>') +
             '</section>' +
             '<section class="customer-journey-panel client-film" aria-labelledby="customer-journey-title"><div class="customer-journey-copy"><span class="client-eyebrow">01 / CARGO JOURNEYS</span><h2 id="customer-journey-title">Different distances.<br> One connected journey.</h2><p>Explore how cargo travels across land, sea and air.</p><span class="client-film-caption">CargoTrace film · 20 seconds</span></div><div class="customer-journey-media"><video data-journey controls playsinline preload="metadata" width="1280" height="720" poster="/images/cargotrace-journey-poster.webp" aria-label="CargoTrace journey film"><source src="/videos/cargo-journey-hd-audio.mp4" type="video/mp4">Your browser does not support video playback.</video></div></section>' +
         '</div>' +
-        '<section class="client-overview" aria-labelledby="client-overview-title"><div class="client-section-head"><div><span class="client-eyebrow">02 / OVERVIEW</span><h2 id="client-overview-title">Your journeys at a glance.</h2></div><button type="button" class="client-text-action" data-kpi="all">' + money(total) + ' registered shipments</button></div><div class="client-stats">' +
+        '<section class="client-overview" aria-labelledby="client-overview-title">' +
+        (bookings.total ? '<div class="client-account-line"><a href="/orders">Orders &amp; payments</a>' + bookingLinks + '</div>' : '') + '<div class="client-section-head"><div><span class="client-eyebrow">02 / OVERVIEW</span><h2 id="client-overview-title">Your journeys at a glance.</h2></div><button type="button" class="client-text-action" data-kpi="all">' + money(total) + ' registered shipments</button></div><div class="client-stats">' +
             stat('not_started', 'Not departed', waiting, 'Awaiting departure') + stat('in_transit', 'In transit', transit, 'Heading to destination') + stat('delivered', 'Delivered', delivered, 'Journey completed') + stat('delayed', 'Delayed ETA', delayed, 'ETA exceeds the planned arrival') +
         '</div><div class="client-account-line"><button type="button" data-kpi="value"><span>Recorded cargo value</span><strong>' + e(formatRupiah(valuation)) + '</strong></button><button type="button" data-kpi="exceptions"><span>Active exceptions</span><strong>' + money(issues) + '</strong></button></div></section>' +
         '<section class="customer-showcase-panel client-shipments" aria-labelledby="client-shipments-title"><div class="customer-showcase-head"><div><span class="client-eyebrow">03 / SHIPMENTS</span><h2 id="client-shipments-title">The details that matter.</h2><p>Select a shipment to review its route and history.</p></div><div class="customer-filter-tabs" role="group" aria-label="Filter shipments">' +
@@ -203,17 +229,6 @@ setInterval(async () => {
     try {
         const response = await api('/workspace/operations');
         if (state.view !== 'map' || state.shipment || !document.getElementById('operations-map')) return;
-        const updated = new Map((response.data.shipments || []).map(item => [String(item.id), item]));
-        for (const entry of allShipmentEntries) {
-            if (!entry.shipment) continue;
-            const shipment = updated.get(String(entry.shipment.id));
-            if (!shipment) continue;
-            const lat = Number(shipment.latitude), lng = Number(shipment.longitude);
-            const animated = allMovingEntries.includes(entry);
-            if ((!animated || shipment.status !== 'IN_TRANSIT') && Number.isFinite(lat) && Number.isFinite(lng)) entry.marker.setLatLng([lat, lng]);
-            entry.marker.setPopupContent(shipmentPopup(shipment));
-            entry.shipment = shipment;
-        }
         document.dispatchEvent(new CustomEvent('cargotrace:positions-updated', {detail:{shipments:response.data.shipments || [],at:new Date().toISOString()}}));
     } catch (_) {
         document.dispatchEvent(new CustomEvent('cargotrace:positions-stale'));
@@ -591,7 +606,7 @@ function initDetailLeafletMap(data) {
     const note = document.getElementById('detail-route-note');
     if (note) {
         const mode = data.transport_mode || 'UNKNOWN';
-        const labels = { AIR: 'Reference great-circle air route', SEA: planned.length ? 'Planned shipping corridor' : 'No sea corridor recorded; showing tracking points only', LAND: planned.length ? 'Planned road waypoints' : 'No road geometry recorded; showing tracking points only' };
+        const labels = { AIR: 'Reference great-circle air route', SEA: planned.length === 2 ? 'Approximate sea route' : planned.length ? 'Planned shipping corridor' : 'No sea corridor recorded; showing tracking points only', LAND: planned.length === 2 ? 'Approximate road route' : planned.length ? 'Planned road waypoints' : 'No road geometry recorded; showing tracking points only' };
         note.textContent = (data.is_demo ? 'Planned route · ' : '') + (labels[mode] || 'Recorded journey positions; transport mode not recorded') + (observed.length ? ' · ' + observed.length + ' recorded positions. Latest: ' + (data.points.at(-1)?.location_name || 'latest coordinates') + ' (' + date(data.points.at(-1)?.occurred_at) + ')' : ' · No recorded journey positions.');
     }
 }
@@ -731,7 +746,7 @@ function vehiclePin(mode, heading = 0) {
 }
 
 function validPoint(point) {
-    return Array.isArray(point) && point.length === 2 && Number.isFinite(Number(point[0])) && Number.isFinite(Number(point[1]));
+    return Array.isArray(point) && point.length === 2 && point[0] != null && point[1] != null && Number.isFinite(Number(point[0])) && Number.isFinite(Number(point[1]));
 }
 
 function positionOnRouteWithHeading(points, progress) {
@@ -906,81 +921,85 @@ function initializeOperationsMap(shipments) {
         activeInspectedShipmentId = null;
     });
 
-    for (const shipment of shipments) {
-        const mode = shipment.transport_mode || 'LAND';
-        const route = shipment.is_demo && Array.isArray(shipment.demo_route_points)
-            ? shipment.demo_route_points.filter(validPoint).map(point => [Number(point[0]), Number(point[1])])
-            : [];
-        const isDemo = shipment.is_demo && modeNames[mode] && route.length >= 2;
-        const journey = isDemo ? CargoMotion.plan(route, mode) : null;
+    function drawShipments(shipments) {
+        for (const shipment of shipments) {
+            const mode = shipment.transport_mode || 'LAND';
+            const points = shipment.planned_route_points ?? shipment.demo_route_points;
+            const route = Array.isArray(points)
+                ? points.filter(validPoint).map(point => [Number(point[0]), Number(point[1])])
+                : [];
+            const hasRoute = modeNames[shipment.transport_mode] && route.length >= 2;
+            const journey = hasRoute ? CargoMotion.plan(route, mode) : null;
 
-        if (!isDemo && (shipment.latitude === null || shipment.longitude === null || !Number.isFinite(Number(shipment.latitude)) || !Number.isFinite(Number(shipment.longitude)))) {
-            continue;
-        }
-
-        const initialPos = { latLng: [Number(shipment.latitude), Number(shipment.longitude)], heading: 0 };
-
-        const marker = L.marker(initialPos.latLng, {
-            icon: modeNames[shipment.transport_mode] ? vehiclePin(shipment.transport_mode) : normalPin(shipment.is_delayed),
-            title: displayText(shipment.number) + ' · ' + (shipment.vehicle_name || modeNames[shipment.transport_mode] || 'Mode not recorded')
-        });
-
-        marker.on('popupopen', () => {
-            activeInspectedShipmentId = shipment.id;
-        });
-        marker.on('mouseover', () => {
-            if (!activeInspectedShipmentId) activeInspectedShipmentId = shipment.id;
-        });
-        marker.on('mouseout', () => {
-            if (!document.querySelector('.cargo-inspector') && activeInspectedShipmentId === shipment.id) activeInspectedShipmentId = null;
-        });
-
-        marker.on('click', () => {
-            if (typeof window.openCargoInspector === 'function') window.openCargoInspector(entry.shipment, marker.getElement());
-        });
-        marker.addTo(shipmentLayer);
-
-        const entry = {
-            marker,
-            mode: mode || 'OTHER',
-            shipment,
-            searchString: (displayText(shipment.number || '') + ' ' + (shipment.number || '') + ' ' + (shipment.vehicle_name || '') + ' ' + (shipment.cargo_type || '') + ' ' + (shipment.commodity || '') + ' ' + (shipment.origin || '') + ' ' + (shipment.origin_city || '') + ' ' + (shipment.origin_country || '') + ' ' + (shipment.destination || '') + ' ' + (shipment.destination_city || '') + ' ' + (shipment.destination_country || '')).toLowerCase()
-        };
-        allShipmentEntries.push(entry);
-
-        if (isDemo) {
-            const routeKey = JSON.stringify(route);
-            if (!routesDrawn.has(routeKey)) {
-                const samples = Array.from({length:161}, (_, index) => CargoMotion.sample(journey, index / 160));
-                for (let index=1;index<samples.length;index++) samples[index][1] += 360 * Math.round((samples[index-1][1]-samples[index][1])/360);
-                const line = L.polyline(samples, {
-                    color: modeColors[mode] || '#0E8991',
-                    weight: mode === 'SEA' ? 2.5 : 2,
-                    opacity: 0.22,
-                    dashArray: mode === 'AIR' ? '6 6' : mode === 'SEA' ? '8 5' : '4 4',
-                    interactive: false
-                }).addTo(shipmentLayer);
-                allShipmentEntries.push({ marker: line, mode, isRouteLine: true });
-                routesDrawn.add(routeKey);
+            if (!hasRoute && (shipment.latitude === null || shipment.longitude === null || !Number.isFinite(Number(shipment.latitude)) || !Number.isFinite(Number(shipment.longitude)))) {
+                continue;
             }
 
-            if (shipment.status === 'IN_TRANSIT') {
-                let nearest = 0, bestDistance = Infinity;
-                for (let index = 0; index <= 80; index++) {
-                    const point = CargoMotion.position(journey, index / 80);
-                    const distance = L.latLng(point.latLng).distanceTo(L.latLng(initialPos.latLng));
-                    if (distance < bestDistance) { bestDistance = distance; nearest = index / 80; }
+            const initialPos = { latLng: shipment.status === 'DELIVERED' && hasRoute ? route.at(-1) : validPoint([shipment.latitude, shipment.longitude]) ? [Number(shipment.latitude), Number(shipment.longitude)] : route[0], heading: 0 };
+
+            const marker = L.marker(initialPos.latLng, {
+                icon: modeNames[shipment.transport_mode] ? vehiclePin(shipment.transport_mode) : normalPin(shipment.is_delayed),
+                title: displayText(shipment.number) + ' · ' + (shipment.vehicle_name || modeNames[shipment.transport_mode] || 'Mode not recorded')
+            });
+
+            marker.on('popupopen', () => {
+                activeInspectedShipmentId = shipment.id;
+            });
+            marker.on('mouseover', () => {
+                if (!activeInspectedShipmentId) activeInspectedShipmentId = shipment.id;
+            });
+            marker.on('mouseout', () => {
+                if (!document.querySelector('.cargo-inspector') && activeInspectedShipmentId === shipment.id) activeInspectedShipmentId = null;
+            });
+
+            marker.on('click', () => {
+                if (typeof window.openCargoInspector === 'function') window.openCargoInspector(entry.shipment, marker.getElement());
+            });
+            marker.addTo(shipmentLayer);
+
+            const entry = {
+                marker,
+                mode: mode || 'OTHER',
+                shipment,
+                searchString: (displayText(shipment.number || '') + ' ' + (shipment.number || '') + ' ' + (shipment.vehicle_name || '') + ' ' + (shipment.cargo_type || '') + ' ' + (shipment.commodity || '') + ' ' + (shipment.origin || '') + ' ' + (shipment.origin_city || '') + ' ' + (shipment.origin_country || '') + ' ' + (shipment.destination || '') + ' ' + (shipment.destination_city || '') + ' ' + (shipment.destination_country || '')).toLowerCase()
+            };
+            allShipmentEntries.push(entry);
+
+            if (hasRoute) {
+                const routeKey = JSON.stringify(route);
+                if (!routesDrawn.has(routeKey)) {
+                    const samples = Array.from({length:161}, (_, index) => CargoMotion.sample(journey, index / 160));
+                    for (let index=1;index<samples.length;index++) samples[index][1] += 360 * Math.round((samples[index-1][1]-samples[index][1])/360);
+                    const line = L.polyline(samples, {
+                        color: modeColors[mode] || '#0E8991',
+                        weight: mode === 'SEA' ? 2.5 : 2,
+                        opacity: 0.22,
+                        dashArray: mode === 'AIR' ? '6 6' : mode === 'SEA' ? '8 5' : '4 4',
+                        interactive: false
+                    }).addTo(shipmentLayer);
+                    allShipmentEntries.push({ marker: line, mode, isRouteLine: true });
+                    routesDrawn.add(routeKey);
                 }
-                entry.motion = {route, progress:nearest, journey};
-                allMovingEntries.push(entry);
+
+                if (shipment.status === 'IN_TRANSIT') {
+                    let nearest = 0, bestDistance = Infinity;
+                    for (let index = 0; index <= 80; index++) {
+                        const point = CargoMotion.position(journey, index / 80);
+                        const distance = L.latLng(point.latLng).distanceTo(L.latLng(initialPos.latLng));
+                        if (distance < bestDistance) { bestDistance = distance; nearest = index / 80; }
+                    }
+                    entry.motion = {route, progress:nearest, journey};
+                    allMovingEntries.push(entry);
+                }
             }
         }
-    }
 
-    if (allMovingEntries.length) {
-        const source = document.getElementById('map-source');
-        if (source) source.textContent = 'Illustrated route movement · Vehicle motion is illustrative; recorded locations and timestamps are shown in details. Non-illustrated shipments follow tracking events.';
+        if (allMovingEntries.length) {
+            const source = document.getElementById('map-source');
+            if (source) source.textContent = 'Estimated vehicle positions';
+        }
     }
+    drawShipments(shipments);
     const mapInstance = operationsMap;
     let previousFrame = performance.now();
     const animateVehicles = now => {
@@ -992,7 +1011,7 @@ function initializeOperationsMap(shipments) {
         if (document.hidden || reducedMotion.matches || mapMotionPaused || facilityType || mapElement.hidden) return;
         for (const entry of allMovingEntries) {
             if (entry.shipment.status !== 'IN_TRANSIT' || activeInspectedShipmentId === entry.shipment.id || !mapInstance.hasLayer(entry.marker)) continue;
-            entry.motion.progress = CargoMotion.advance(entry.motion.progress, elapsed, entry.motion.journey);
+            entry.motion.progress = CargoMotion.estimate(entry.shipment, entry.motion.journey) ?? CargoMotion.advance(entry.motion.progress, elapsed, entry.motion.journey);
             const point = CargoMotion.position(entry.motion.journey, entry.motion.progress);
             point.latLng[1] += 360 * Math.round((entry.motion.route[0][1]-point.latLng[1])/360);
             entry.marker.setLatLng(point.latLng);
@@ -1018,6 +1037,23 @@ function initializeOperationsMap(shipments) {
     };
 
     // Mode Filter Click Event
+    let renderedRecords = JSON.stringify(shipments);
+    const refreshMarkers = event => {
+        const records = event.detail.shipments;
+        const signature = JSON.stringify(records);
+        if (signature === renderedRecords) return;
+        renderedRecords = signature;
+        latestMapShipments = records;
+        shipmentLayer.clearLayers();
+        routesDrawn.clear();
+        allShipmentEntries = [];
+        allMovingEntries = [];
+        drawShipments(records);
+        filterShipmentsOnMap();
+        if (!demoAnimation && allMovingEntries.length) demoAnimation = requestAnimationFrame(animateVehicles);
+    };
+    document.addEventListener('cargotrace:positions-updated', refreshMarkers);
+    selectionMap.on('remove', () => document.removeEventListener('cargotrace:positions-updated', refreshMarkers));
     document.querySelectorAll('.mode-filter').forEach(button => {
         button.addEventListener('click', (ev) => {
             ev.preventDefault();

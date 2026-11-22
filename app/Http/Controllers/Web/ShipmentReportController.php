@@ -29,6 +29,12 @@ class ShipmentReportController extends Controller
         $options->set('isJavascriptEnabled', false);
         $options->set('chroot', public_path());
         $options->set('defaultFont', 'DejaVu Sans');
+        $fontCache = storage_path('framework/cache/dompdf');
+        if (! is_dir($fontCache)) {
+            mkdir($fontCache, 0755, true);
+        }
+        $options->set('fontCache', $fontCache);
+        $options->set('tempDir', $fontCache);
         $pdf = new Dompdf($options);
         $printLogo = str_replace('fill="url(#cargo)"', 'fill="#0c313a"', file_get_contents(public_path('images/cargotrace-logo.svg')));
         $logo = 'data:image/svg+xml;base64,'.base64_encode($printLogo);

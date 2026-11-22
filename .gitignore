@@ -1,6 +1,8 @@
 *.log
 .DS_Store
 .env
+.env.*
+!.env.example
 .env.backup
 .env.production
 .phpactor.json
@@ -22,3 +24,8 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+/build/
+/deploy/wasmer/.env*
+!/deploy/wasmer/.env.example
+!/deploy/wasmer/.env.runtime.example
+/deploy/wasmer/*.secrets*
