@@ -62,7 +62,9 @@
     }
     function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(apply);}}
     function change(code){
-        if(!supported.has(code))return;language=code;
+        if(!supported.has(code))return;
+        document.dispatchEvent(new CustomEvent('cargotrace:before-language-change'));
+        language=code;
         try{localStorage.setItem(preference,code);localStorage.setItem('cargotrace-language',code);}catch{}
         document.querySelectorAll('[data-language-select]').forEach(select=>select.value=code);
         const clock=document.getElementById('clock');if(clock)clock.textContent=new Intl.DateTimeFormat(window.CargoI18n.locale,{dateStyle:'medium',timeStyle:'short'}).format(new Date());

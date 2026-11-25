@@ -52,6 +52,7 @@
 <script src="{{ asset('js/locale-catalog.js') }}?v={{ filemtime(public_path('js/locale-catalog.js')) }}" defer></script>
 <script src="{{ asset('js/i18n.js') }}?v={{ filemtime(public_path('js/i18n.js')) }}" defer></script>
 <script src="{{ asset('js/experience.js') }}?v={{ filemtime(public_path('js/experience.js')) }}" defer></script>
+@include('partials.page-motion')
 </body>
 </html>
 

@@ -34,5 +34,6 @@
 <script src="{{ asset('js/booking-locale.js') }}" defer></script>
 <script src="{{ asset('js/i18n.js') }}" defer></script>
 <script src="{{ asset('js/bookings.js') }}" defer></script>
+@include('partials.page-motion')
 </body>
 </html>

@@ -30,7 +30,6 @@ function cargoEmptyMarkup(screen) {
         await renderBeforePremium();
         if (sequence !== renderSequence) return;
         if (content.getAttribute('aria-busy') === 'true') return;
-        if (!reduced() && content.animate) content.animate([{opacity:.45,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:220,easing:'ease-out'});
         if (state.shipment) addReportLink(state.shipment);
         if (state.view === 'dashboard' && !state.shipment) mountInsights();
         if (restoringPremiumHistory) { window.scrollTo(0, history.state?.scrollY ?? scroll); restoringPremiumHistory=false; }

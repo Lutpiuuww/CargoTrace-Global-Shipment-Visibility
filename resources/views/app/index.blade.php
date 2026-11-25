@@ -83,6 +83,7 @@
     });
   })();
 </script>
+@include('partials.page-motion')
 </body>
 </html>
 

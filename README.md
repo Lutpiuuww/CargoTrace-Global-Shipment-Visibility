@@ -29,6 +29,8 @@ Checkout offers QRIS, virtual account, card and crypto. Confirmation records an 
 
 Customer tracking shows unassigned bookings separately from operational shipments. A paid booking awaits staff scheduling. Both map views use the same approximate route and estimated progress for scheduled bookings in transit. Delivery places the marker at the destination. Recorded checkpoints remain available in shipment details.
 
+The sign-in, registration, booking and role workspaces share scroll-triggered heading reveals (GSAP 3.15.1 and ScrollTrigger), card entrances and hover feedback (Motion 14.14.0), and smooth wheel scrolling (Lenis 1.3.27). These browser distributions are served locally from `public/js/vendor`. Reduced-motion preferences use native scrolling and static content. Maps, nested scrolling areas and touch gestures retain their native controls.
+
 New customers can choose **Create account** on the sign-in page, register with their name, email and a password of at least 12 characters, and enter the customer portal immediately. Staff and administrator accounts remain administrator-managed.
 
 Customers can book a listed route, calculate IDR shipping from actual/volumetric weight and optional packing, then run an internal payment simulation. Successful test payments unlock a test invoice PDF; staff separately assign the carrier and schedule to create the operational shipment. Administrators manage example tariffs. No gateway account, payment API key or real money is involved. These example tariffs are not carrier quotes, and test payments must not be counted as actual revenue.

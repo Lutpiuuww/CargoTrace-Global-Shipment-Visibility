@@ -1725,6 +1725,12 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
   .main-wrap > .content { padding-top: 76px; }
 }
 
+html.lenis, html.lenis body { height: auto; }
+html.lenis.lenis-smooth { scroll-behavior: auto; }
+@media print {
+    body * { animation: none !important; transition: none !important; }
+}
+
 /* Source: workspace.css */
 .horizontal-workspace { display: block; }
 .horizontal-workspace > .sidebar {
