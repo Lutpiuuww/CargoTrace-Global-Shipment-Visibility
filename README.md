@@ -405,3 +405,18 @@ All seeded demo accounts use the private password set in `SEED_DEMO_PASSWORD`. T
 - **Course**: Web Programming 2 (UAS Final Project).
 - **Core Technology Stack**: Laravel 13, PHP 8.3+, MySQL 8, Leaflet.js, OpenStreetMap, Open-Meteo Weather API.
 - **Project approach**: Layered Laravel application with role-based authorization, validation, audit logging, and automated tests.
+
+## Deploy on Vercel
+
+Import the GitHub repository with the **Other** preset and the repository root as the Root Directory. Use the build settings from `vercel.json`. Vercel serves the committed CSS, scripts, images and videos as static assets. The PHP 8.4 community runtime installs the locked Composer dependencies and forwards web and API requests to Laravel.
+
+Set Production environment variables in the Vercel dashboard:
+
+- `APP_URL`: the exact public HTTPS origin.
+- `APP_KEY`: the existing production Laravel key, or generate one once for a new installation with `php artisan key:generate --show`.
+- `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`: credentials for a reachable MySQL server. Apply your provider's TLS settings.
+- `GROQ_API_KEY`: required for the chat assistant.
+
+From a trusted machine configured for the target database, run `php artisan migrate:status` to verify the connection, then `php artisan migrate --force` to apply the schema. On a fresh database create the administrator with `php artisan cargotrace:create-admin`. To retain existing accounts and shipments, restore the existing database before applying pending migrations. Use a separate database and secrets for preview deployments.
+
+After deployment, open `/up`, then `/login`. Sign in and open the shipment list to verify database-backed sessions. Runtime errors appear in the Vercel function logs.
