@@ -1,0 +1,41 @@
+<?php
+
+return [
+    'ports' => [
+        ['Port of Singapore', 1.2644, 103.8222],
+        ['Port of Shanghai (Yangshan)', 30.6258, 122.0625],
+        ['Port of Rotterdam', 51.9475, 4.1333],
+        ['Jebel Ali Port', 25.0097, 55.0603],
+        ['Port of Busan', 35.10, 129.04],
+        ['Port of Los Angeles', 33.74, -118.26],
+        ['Port of New York and New Jersey', 40.67, -74.15],
+        ['Port of Santos', -23.96, -46.30],
+        ['Port of Durban', -29.88, 31.04],
+        ['Port of Melbourne', -37.84, 144.91],
+        ['Pelabuhan Belawan', 3.7844, 98.6922],
+        ['Pelabuhan Tanjung Priok', -6.1014, 106.8828],
+    ],
+    'airports' => [
+        ['Singapore Changi Airport', 1.3644, 103.9915],
+        ['Dubai International Airport', 25.2532, 55.3657],
+        ['Frankfurt Airport', 50.0379, 8.5622],
+        ['Heathrow Airport', 51.47, -0.45],
+        ['John F. Kennedy International Airport', 40.64, -73.78],
+        ['Los Angeles International Airport', 33.9416, -118.4085],
+        ['São Paulo Guarulhos Airport', -23.43, -46.47],
+        ['O. R. Tambo International Airport', -26.14, 28.25],
+        ['Incheon International Airport', 37.46, 126.44],
+        ['Sydney Kingsford Smith Airport', -33.9461, 151.1772],
+        ['Bandara Internasional Kualanamu', 3.6422, 98.8853],
+    ],
+    'land' => [
+        ['Tuas Logistics Hub, Singapore', 1.32, 103.64],
+        ['Dubai Logistics City', 24.90, 55.16],
+        ['Duisburg Intermodal Hub', 51.45, 6.73],
+        ['Chicago Intermodal Hub', 41.54, -88.09],
+        ['Memphis Cargo Hub', 35.04, -89.98],
+        ['Nairobi Inland Container Depot', -1.32, 36.85],
+        ['Kawasan Industri Medan', 3.6706, 98.6758],
+        ['Hub Logistik Kampus Unimal', 5.2289, 96.9944],
+    ],
+];

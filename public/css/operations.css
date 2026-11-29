@@ -1155,7 +1155,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 }
 .tool-btn:hover {
   color: #0C313A;
-  background: #d3e0e0;
+  background: #173a68;
 }
 .tool-btn.active {
   background: #ffffff;
@@ -1254,6 +1254,18 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
   font-size: 0.72rem;
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
 }
+
+.facility-pin {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #d4a46c;
+  box-shadow: 0 0 0 3px rgba(11, 49, 58, .48), 0 2px 8px rgba(6, 27, 38, .4);
+}
+.facility-pin.airports { background: #14a6b0; }
+.facility-pin.land { background: #e48759; }
 
 /* Vehicle Pin Markers */
 .vehicle-pin {

@@ -5,6 +5,7 @@
   <meta name="theme-color" content="#f8fafc"><meta name="csrf-token" content="{{ csrf_token() }}">
   <title>CargoTrace · Workspace</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="{{ asset('css/maplibre-gl.css') }}?v={{ filemtime(public_path('css/maplibre-gl.css')) }}">
   <link rel="stylesheet" href="{{ asset('css/cargotrace-bundle.css') }}?v={{ filemtime(public_path('css/cargotrace-bundle.css')) }}">
   <link rel="icon" type="image/svg+xml" href="{{ asset('images/cargotrace-mark.svg') }}">
 </head>
@@ -53,7 +54,7 @@
     </div>
   </div>
 </dialog>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+<script src="{{ asset('js/map-base.js') }}?v={{ filemtime(public_path('js/map-base.js')) }}" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous" defer></script>
 <script src="{{ asset('js/locale-catalog.js') }}?v={{ filemtime(public_path('js/locale-catalog.js')) }}" defer></script>
 <script src="{{ asset('js/booking-locale.js') }}?v={{ filemtime(public_path('js/booking-locale.js')) }}" defer></script>

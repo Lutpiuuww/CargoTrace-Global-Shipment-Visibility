@@ -47,7 +47,7 @@
         document.getElementById('map-source').hidden=three;
         document.querySelectorAll('[data-map-dimension]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mapDimension===dimension)));
         // Facility providers and raster tile choices belong to the street map.
-        document.querySelectorAll('.tile-btn,.layer-toggle').forEach(button=>{button.disabled=three;button.title=three?text('Available in 2D map'):'';const group=button.closest('.toolbar-group');if(group){group.setAttribute('data-flat-only','');group.hidden=three;}});
+        document.querySelectorAll('.layer-toggle').forEach(button=>{button.disabled=three;button.title=three?text('Available in 2D map'):'';const group=button.closest('.toolbar-group');if(group){group.setAttribute('data-flat-only','');group.hidden=three;}});
         try{localStorage.setItem('cargotrace-map-dimension',dimension);}catch{}
         if(!three){
             operationsMap?.invalidateSize({pan:false});

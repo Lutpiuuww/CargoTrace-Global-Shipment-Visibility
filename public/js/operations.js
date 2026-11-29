@@ -1,6 +1,4 @@
 let operationsMap = null;
-let currentTileLayer = null;
-let currentTileKey = 'terrain';
 let facilityLayer = null;
 let facilityType = null;
 let facilityRequest = 0;
@@ -13,29 +11,6 @@ let activeCharts = {};
 let activeInspectedShipmentId = null;
 let latestMapShipments = [];
 let mapMotionPaused = false;
-
-const tileProviders = {
-    terrain: {
-        name: 'Terrain',
-        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
-        attribution: 'Tiles © Esri · USGS, NOAA, FAO, Garmin, OpenStreetMap contributors and the GIS User Community'
-    },
-    osm_standard: {
-        name: 'OpenStreetMap',
-        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors'
-    },
-    osm_hot: {
-        name: 'OSM Light',
-        url: 'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
-        attribution: '© OpenStreetMap contributors, Humanitarian OpenStreetMap Team'
-    },
-    esri_gray: {
-        name: 'Gray canvas',
-        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-        attribution: 'Tiles © Esri, DeLorme, NAVTEQ'
-    }
-};
 
 const opsStatusNames = {
     CREATED: 'Created',
@@ -526,7 +501,7 @@ drawMap = function (data) {
     setTimeout(() => {
         initDetailLeafletMap(data);
     }, 30);
-    return '<div class="detail-map-frame" id="detail-leaflet-map" style="height:320px;width:100%;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:12px 0;background:#f3f7f6"></div>' +
+    return '<div class="detail-map-frame" id="detail-leaflet-map" style="height:320px;width:100%;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:12px 0;background:#173a68"></div>' +
         '<div class="map-legend"><span style="color:#0E8991">━ Route ' + e(({AIR:'air',SEA:'sea',LAND:'road'})[data.transport_mode] || 'shipments') + '</span><span style="color:#f97316">● Tracking points (' + (data.points || []).length + ')</span><span style="color:#15803d">● Destination</span></div><p id="detail-route-note" class="muted route-note">Loading route points and recorded positions…</p>';
 };
 
@@ -547,8 +522,7 @@ function initDetailLeafletMap(data) {
         zoomControl: true
     }).setView(from, 6);
 
-    const tile = tileProviders[currentTileKey] || tileProviders.terrain;
-    L.tileLayer(tile.url, { attribution: tile.attribution, className:'cargo-map-tiles' }).addTo(detailMapInstance);
+    window.CargoMapBase.addTo(detailMapInstance);
 
     const planned = (data.planned_route_points || []).map(point => [Number(point[0]), Number(point[1])])
         .filter(point => Number.isFinite(point[0]) && Number.isFinite(point[1]));
@@ -682,17 +656,6 @@ operationsMapView = async function () {
             '</div>' +
 
             '<div class="map-toolbar-row secondary-controls">' +
-                // Free Tile Switchers (No API key needed)
-                '<div class="toolbar-group">' +
-                    '<span class="toolbar-label">Map:</span>' +
-                    '<div class="button-group tile-group">' +
-                        '<button type="button" class="tool-btn tile-btn ' + (currentTileKey === 'terrain' ? 'active' : '') + '" data-tile="terrain">Terrain</button>' +
-                        '<button type="button" class="tool-btn tile-btn ' + (currentTileKey === 'osm_standard' ? 'active' : '') + '" data-tile="osm_standard">OpenStreetMap</button>' +
-                        '<button type="button" class="tool-btn tile-btn ' + (currentTileKey === 'osm_hot' ? 'active' : '') + '" data-tile="osm_hot">OSM Light</button>' +
-                        '<button type="button" class="tool-btn tile-btn ' + (currentTileKey === 'esri_gray' ? 'active' : '') + '" data-tile="esri_gray">Gray canvas</button>' +
-                    '</div>' +
-                '</div>' +
-
                 // Facility Toggles
                 '<div class="toolbar-group">' +
                     '<span class="toolbar-label">Facilities:</span>' +
@@ -885,7 +848,7 @@ function initializeOperationsMap(shipments) {
     }).setView([12, 105], 4);
 
     L.control.zoom({ position: 'bottomleft' }).addTo(operationsMap);
-    setTileLayer(currentTileKey);
+    window.CargoMapBase.addTo(operationsMap);
 
     facilityLayer = L.layerGroup().addTo(operationsMap);
     const shipmentLayer = L.layerGroup().addTo(operationsMap);
@@ -1064,17 +1027,6 @@ function initializeOperationsMap(shipments) {
         });
     });
 
-    // Tile Provider Switcher
-    document.querySelectorAll('.tile-btn').forEach(btn => {
-        btn.addEventListener('click', (ev) => {
-            ev.preventDefault();
-            ev.stopPropagation();
-            const tileKey = btn.dataset.tile;
-            document.querySelectorAll('.tile-btn').forEach(b => b.classList.toggle('active', b === btn));
-            setTileLayer(tileKey);
-        });
-    });
-
     // Search Field Handler
     const searchInput = document.getElementById('map-search-input');
     const searchClear = document.getElementById('map-search-clear');
@@ -1177,56 +1129,34 @@ function initializeOperationsMap(shipments) {
 
 }
 
-function setTileLayer(key) {
-    if (!operationsMap || !tileProviders[key]) return;
-    if (currentTileLayer) {
-        operationsMap.removeLayer(currentTileLayer);
-    }
-    currentTileKey = key;
-    const config = tileProviders[key];
-    currentTileLayer = L.tileLayer(config.url, {
-        maxZoom: 19,
-        className: 'cargo-map-tiles',
-        subdomains: key === 'esri_gray' ? '' : 'abc',
-        attribution: config.attribution
-    }).addTo(operationsMap);
-}
-
 async function loadFacilities() {
     if (!operationsMap || !facilityType) return;
     const source = document.getElementById('map-source');
-    if (operationsMap.getZoom() < 8) {
-        if (source) source.textContent = 'Zoom to level 8 to load ports, airports and hubs from OpenStreetMap.';
-        facilityLayer.clearLayers();
-        return;
-    }
     const bounds = operationsMap.getBounds();
-    if (bounds.getNorth() - bounds.getSouth() > 3 || bounds.getEast() - bounds.getWest() > 4) {
-        if (source) source.textContent = 'Zoom in to a smaller area (under 3° × 4°).';
-        facilityLayer.clearLayers();
-        return;
-    }
+    const overview = bounds.getNorth() - bounds.getSouth() > 3 || bounds.getEast() - bounds.getWest() > 4;
     const type = facilityType, request = ++facilityRequest;
-    if (source) source.textContent = 'Loading facilities: ' + ({ports: 'ports', airports: 'airports', land: 'cargo hubs'}[type]) + ' from OpenStreetMap Overpass…';
-    const query = new URLSearchParams({
-        type,
-        south: bounds.getSouth().toFixed(4),
-        west: bounds.getWest().toFixed(4),
-        north: bounds.getNorth().toFixed(4),
-        east: bounds.getEast().toFixed(4)
+    if (source) source.textContent = 'Loading ' + ({ports: 'ports', airports: 'airports', land: 'cargo hubs'}[type]) + '…';
+    const query = new URLSearchParams(overview ? {type, scope: 'overview'} : {
+        type, south: bounds.getSouth().toFixed(4), west: bounds.getWest().toFixed(4),
+        north: bounds.getNorth().toFixed(4), east: bounds.getEast().toFixed(4)
     });
     try {
         const result = await api('/map/facilities?' + query);
         if (request !== facilityRequest || facilityType !== type) return;
         facilityLayer.clearLayers();
-        for (const item of result.data) {
+        const visibleItems = overview ? result.data.filter(item => bounds.contains([item.latitude, item.longitude])) : result.data;
+        for (const item of visibleItems) {
             L.marker([item.latitude, item.longitude], {
-                icon: L.divIcon({className: '', html: '<span class="facility-pin"></span>', iconSize: [12, 12]})
+                title: item.name || 'Facility',
+                alt: item.name || 'Facility',
+                icon: L.divIcon({className: '', html: '<span class="facility-pin ' + type + '"></span>', iconSize: [18, 18], iconAnchor: [9, 9]})
             })
-            .bindPopup('<strong>' + e(item.name || 'Facility') + '</strong><br>' + e(item.id) + '<br>Source: OpenStreetMap')
+            .bindPopup('<strong>' + e(item.name || 'Facility') + '</strong><br>' + e(item.source || 'CargoTrace reference'))
             .addTo(facilityLayer);
         }
-        if (source) source.textContent = result.data.length + ' facilities identified · OpenStreetMap / Overpass.';
+        if (source) source.textContent = visibleItems.length
+            ? visibleItems.length + ' facilities shown · ' + (overview ? 'Reference locations; zoom in for detailed OSM coverage.' : 'Reference locations and OpenStreetMap data.')
+            : 'No facilities in this area. Pan or zoom out to explore nearby locations.';
     } catch (error) {
         if (request === facilityRequest && source) source.textContent = 'OpenStreetMap facilities are temporarily unavailable: ' + error.message;
     }

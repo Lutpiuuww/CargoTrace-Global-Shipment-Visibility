@@ -2,14 +2,16 @@
 
 Source repository: [Lutpiuuww/CargoTrace-Global-Shipment-Visibility](https://github.com/Lutpiuuww/CargoTrace-Global-Shipment-Visibility).
 
-[Local installation](#local-installation--setup-guide) · [Wasmer Edge preparation](docs/deploy-wasmer.md) · [REST API](#rest-api-reference)
+Live presentation site: [cargotrace-lutpiuuww.alwaysdata.net](https://cargotrace-lutpiuuww.alwaysdata.net). Existing users sign in with their own credentials; no passwords are published here. The [alwaysdata deployment guide](docs/deploy-alwaysdata.md#4-automatic-deployment-after-each-push) covers the GitHub Actions workflow that updates the site after each push to `main` once its SSH secrets are configured.
+
+[Local installation](#local-installation--setup-guide) · [Free class-demo hosting](docs/deploy-alwaysdata.md) · [Laravel Cloud deployment](docs/deploy-laravel-cloud.md) · [REST API](#rest-api-reference)
 
 ![Laravel](https://img.shields.io/badge/Laravel-13.x-FF2D20?style=for-the-badge&logo=laravel)
 ![PHP](https://img.shields.io/badge/PHP-8.3+-777BB4?style=for-the-badge&logo=php)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0+-4479A1?style=for-the-badge&logo=mysql)
 ![Leaflet](https://img.shields.io/badge/Leaflet-1.9.4-199900?style=for-the-badge&logo=leaflet)
 ![OpenStreetMap](https://img.shields.io/badge/Map-OpenStreetMap-7EBC6F?style=for-the-badge&logo=openstreetmap)
-![PHPUnit](https://img.shields.io/badge/Tests-102%20Passed%20%7C%201536%20Assertions-success?style=for-the-badge)
+![PHPUnit](https://img.shields.io/badge/Tests-105%20Passed%20%7C%201550%20Assertions-success?style=for-the-badge)
 
 CargoTrace is an educational shipment visibility platform built with **Laravel 13**, **MySQL 8**, **Vanilla JavaScript**, and **Leaflet.js + OpenStreetMap**. Developed as a capstone portfolio project for the Web Programming 2 final evaluation (UAS), it combines shipment records, tracking events, weather lookups, and clearly labeled simulated Air Freight, Ocean Maritime, and Land Logistics routes.
 
@@ -49,7 +51,7 @@ Verification: **84 tests / 1,312 assertions**, production package build, local W
 
 Language changes no longer create a floating notice. The workspace uses a profile silhouette instead of a name initial. The entry globe retains Earth imagery with restrained atmospheric lighting, a gentle eased camera move and small shared cargo models instead of oversized introductory vehicles.
 
-The default 2D basemap is now **Terrain**, using Esri World Topographic tiles, with the same selected provider used in shipment details. The filter that faded tile colors has been removed. Existing alternative basemaps remain selectable, and provider attribution remains visible.
+The 2D global and shipment-detail maps now use one OSM-based vector style with deep blue water, natural land colors, and readable labels. OpenFreeMap serves the map data; provider attribution remains visible. The map-style selector has been removed. Ports, airports, and cargo hubs show reference locations at global zoom and more detailed OpenStreetMap facilities when zoomed in.
 
 2D and 3D route animation share distance-based movement profiles (air, sea and road), a common illustrative time scale, a minimum duration for short routes and pause/resume controls. Animation does not create tracking events or update delivery status; recorded positions still come from shipment records. Drag the assistant button with a mouse or pointer; its position is stored in the browser. Keyboard alternatives: **Alt + arrow keys** to move, **Alt + Home** to reset. The panel stays within viewport bounds.
 
@@ -116,11 +118,9 @@ Documentation: [architecture and ERD](docs/architecture.md), [data dictionary](d
   - **Origin & Destination**: Detailed port, airport, or freight depot names with scheduled departure and Estimated Time of Arrival (ETA).
   - **Current Weather Lookup**: Open-Meteo current conditions at the latest recorded position (or the shipment origin when no position event exists): temperature, precipitation, wind speed, and weather code. Weather and speed values on seeded demo vehicles are illustrative scenario data, not live measurements or a computed impact.
 
-### 2. Keyless Map Providers
-- **OpenStreetMap (OSM)** tiles work without an API key; public tile services remain subject to their own usage policies:
-  - **OpenStreetMap Standard**: OpenStreetMap Standard raster tiles.
-  - **OSM Cerah (Humanitarian)**: High-contrast, daylight-friendly cartography optimized for infrastructure clarity.
-  - **Kanvas Abu-abu (Esri Light Gray)**: Elegant neutral canvas that lets multi-modal cargo routes take center stage.
+### 2. Keyless Map Style
+- The 2D map uses one locally stored MapLibre style with OSM-derived vector tiles from OpenFreeMap. A standard OSM raster tile is used only when WebGL is unavailable.
+- Facility filters show curated reference locations and matching records from the local locations table at broad zoom. At close zoom, they also load nearby OSM features through Overpass when available.
 - Minimalist map toolbar placed above the map viewport to prevent clutter and preserve the map canvas.
 - Instant regional focus buttons: **Aceh & Unimal Hub**, **North Sumatra Logistics Corridor**, and **Worldwide Global View**.
 
@@ -262,7 +262,7 @@ All API routes require `Accept: application/json` and the `/api` prefix.
 ### Operations & Dashboard
 - `GET /api/workspace/summary`: Real-time aggregated metrics (Total, In-Transit, Delayed, Open Exceptions, Cargo Valuation).
 - `GET /api/workspace/operations`: Live operational feed including moving fleet coordinates, routes, weather impact, and carriers.
-- `GET /api/map/facilities`: Query OpenStreetMap facilities (ports, airports, warehouses) within a bounded viewport.
+- `GET /api/map/facilities`: List ports, airports, or cargo hubs using `scope=overview`; bounded viewport queries also include nearby OpenStreetMap facilities.
 
 ### Shipments & Tracking
 - `GET /api/shipments`: Filtered, sorted, and paginated shipment listing.
@@ -293,7 +293,7 @@ php vendor/bin/phpunit --do-not-cache-result
 
 ### Verified Test Evidence
 ```
-Verified 22 November 2026: 102 tests passed (1536 assertions).
+Verified 29 November 2026: 105 tests passed (1550 assertions).
 Runtime: PHP 8.5.12, PHPUnit 12.5.42, SQLite in memory.
 Result: full backend suite passed.
 ```
@@ -318,7 +318,7 @@ Coverage highlights:
 - **PHP**: 8.3.4+ with the extensions required by Composer; check the active CLI version with `php -v`
 - **Composer**: 2.7+
 - **MySQL**: 8.0+
-- **Node.js**: required to rebuild the served CSS bundle with `node tools/build-styles.cjs`. The current Blade workspace does not require an npm install or Vite development server.
+- **Node.js**: required to rebuild the served CSS and map assets. Install dependencies with `npm ci`; compiled public map assets are included for hosts that do not run npm.
 
 The commands below use PowerShell. Start your MySQL service before the database steps. PHP bundled with an older local server stack may be too old; the PHP executable on your terminal path must meet the requirement above.
 
@@ -371,11 +371,13 @@ Launch the local web server:
 
 ```powershell
 node tools/build-styles.cjs
+npm ci
+npm run build
 php artisan serve
 ```
 Open your browser and navigate to: `http://127.0.0.1:8000`
 
-After editing CSS sources, rebuild the served bundle with `node tools/build-styles.cjs`. Run `node tools/ui-smoke.cjs` for the role renderer checks. For a custom local port, include the exact host and port in `SANCTUM_STATEFUL_DOMAINS` so same-origin web sessions can call the API. Public deployment configuration and remaining boundaries are documented in [release notes](docs/global-release.md).
+After editing CSS sources, rebuild the served bundle with `node tools/build-styles.cjs`. After editing `resources/js/map-base.js`, rebuild the public map script and worker with `npm run build:maps`. Run `node tools/ui-smoke.cjs` and `node tools/map-motion-smoke.cjs` for renderer and map checks. For a custom local port, include the exact host and port in `SANCTUM_STATEFUL_DOMAINS` so same-origin web sessions can call the API. Public deployment configuration and remaining boundaries are documented in [release notes](docs/global-release.md).
 
 The chatbot is optional: set `GROQ_API_KEY` only in your private `.env`, then run `php artisan config:clear` if configuration was cached. Never add `.env`, API keys or database credentials to GitHub.
 

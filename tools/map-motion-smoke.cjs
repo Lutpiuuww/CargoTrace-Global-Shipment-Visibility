@@ -4,12 +4,12 @@ const mapElement={};
 const source={textContent:''};
 const emitted=[];
 const modeButton={dataset:{mode:'LAND'},classList:{toggle(){}},addEventListener(name,handler){this[name]=handler;}};
-const map={setView(){return this},on(){return this},hasLayer(){return true},remove(){},getContainer(){return mapElement}};
+const map={setView(){return this},on(){return this},hasLayer(){return true},remove(){},getContainer(){return mapElement},getBounds(){return {getNorth(){return 30},getSouth(){return -10},getEast(){return 130},getWest(){return 90},contains(){return true}}}};
 const layer=()=>({addTo(){return this},remove(){},clearLayers(){}});
 const marker=position=>({position:[...position],setLatLng(value){this.position=[...value];return this},setIcon(){return this},on(){return this},bindPopup(){return this},addTo(){return this},getElement(){return {querySelector(){return {style:{}}}}}});
 const document={hidden:false,addEventListener(){},dispatchEvent(event){emitted.push(event);},querySelectorAll(selector){return selector==='.mode-filter'?[modeButton]:[]},getElementById(id){return id==='operations-map'?mapElement:id==='map-source'?source:id==='global-search'?{addEventListener(){}}:null}};
 const L={map(){return map},layerGroup:layer,polyline:layer,marker,divIcon(value){return value},tileLayer:layer,control:{zoom:()=>layer()},latLng(point){return {distanceTo(other){return Math.hypot(point[0]-other.point[0],point[1]-other.point[1])},point}}};
-const context=vm.createContext({L,document,CustomEvent:class{constructor(type,options){this.type=type;this.detail=options?.detail;}},window:{matchMedia(){return {get matches(){return reduced}}}},performance:{now:()=>0},content:{contains:()=>true},state:{view:'map',shipment:null},requestAnimationFrame(callback){nextFrame=callback;return 1},cancelAnimationFrame(){},setInterval(){},displayText:String,e:String,date:String,console});
+const context=vm.createContext({L,document,URLSearchParams,CustomEvent:class{constructor(type,options){this.type=type;this.detail=options?.detail;}},window:{CargoMapBase:{addTo:layer},matchMedia(){return {get matches(){return reduced}}}},performance:{now:()=>0},content:{contains:()=>true},state:{view:'map',shipment:null},requestAnimationFrame(callback){nextFrame=callback;return 1},cancelAnimationFrame(){},setInterval(){},displayText:String,e:String,date:String,console});
 vm.runInContext(fs.readFileSync(require('node:path').resolve(__dirname,'../public/js/cargo-motion.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(require('node:path').resolve(__dirname,'../public/js/operations.js'),'utf8'),context);
 context.fixtures=['AIR','SEA','LAND'].map((mode,index)=>({id:index+1,number:'QC-'+mode,transport_mode:mode,is_demo:true,demo_route_points:[[0,0],[0,10]],latitude:0,longitude:0,status:'IN_TRANSIT'}));
@@ -42,4 +42,9 @@ vm.runInContext('mapMotionPaused=false',context);document.hidden=true;nextFrame(
 assert.equal(vm.runInContext('allMovingEntries[0].motion.progress',context),paused);
 document.hidden=false;vm.runInContext('state.view="dashboard"',context);nextFrame(250);
 assert.equal(vm.runInContext('demoAnimation',context),null);
-console.log('Map motion: air/sea/road movement, delivered exclusion, popup pause, reduced motion, hidden tab and navigation cleanup passed.');
+context.api=async url=>{assert.match(url,/scope=overview/);return {data:[{id:'reference/ports/0',name:'Port of Singapore',latitude:1.2644,longitude:103.8222,source:'CargoTrace reference location'}]}};
+vm.runInContext("facilityType='ports'",context);
+vm.runInContext('loadFacilities()',context).then(()=>{
+    assert.match(source.textContent,/1 facilities shown/);
+    console.log('Map motion and worldwide facility loading checks passed.');
+}).catch(error=>{console.error(error);process.exitCode=1});

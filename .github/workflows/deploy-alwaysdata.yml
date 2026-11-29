@@ -1,0 +1,51 @@
+name: Deploy to alwaysdata
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cargotrace-alwaysdata-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'Lutpiuuww/CargoTrace-Global-Shipment-Visibility'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the pushed commit
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Configure SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.ALWAYSDATA_SSH_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.ALWAYSDATA_SSH_KNOWN_HOSTS }}
+        run: |
+          set -eu
+          test -n "$DEPLOY_KEY" || { echo 'Missing ALWAYSDATA_SSH_PRIVATE_KEY'; exit 1; }
+          test -n "$KNOWN_HOSTS" || { echo 'Missing ALWAYSDATA_SSH_KNOWN_HOSTS'; exit 1; }
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_KEY" > "$HOME/.ssh/cargotrace_deploy"
+          printf '%s\n' "$KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/cargotrace_deploy" "$HOME/.ssh/known_hosts"
+
+      - name: Update CargoTrace on alwaysdata
+        env:
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          ssh -i "$HOME/.ssh/cargotrace_deploy" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=15 \
+            cargotrace-lutpiuuww@ssh-cargotrace-lutpiuuww.alwaysdata.net \
+            "bash -s -- '$DEPLOY_SHA'" < deploy/alwaysdata/deploy.sh
+
+      - name: Check public health endpoint
+        run: curl --fail --silent --show-error --location --retry 3 --retry-delay 3 https://cargotrace-lutpiuuww.alwaysdata.net/up > /dev/null

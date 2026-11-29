@@ -14,20 +14,29 @@ class FacilityMapController extends Controller
     {
         $data = $request->validate([
             'type' => ['required', Rule::in(['ports', 'airports', 'land'])],
-            'south' => ['required', 'numeric', 'between:-90,90'],
-            'west' => ['required', 'numeric', 'between:-180,180'],
-            'north' => ['required', 'numeric', 'between:-90,90'],
-            'east' => ['required', 'numeric', 'between:-180,180'],
+            'scope' => ['sometimes', Rule::in(['overview'])],
+            'south' => ['required_unless:scope,overview', 'numeric', 'between:-90,90'],
+            'west' => ['required_unless:scope,overview', 'numeric', 'between:-180,180'],
+            'north' => ['required_unless:scope,overview', 'numeric', 'between:-90,90'],
+            'east' => ['required_unless:scope,overview', 'numeric', 'between:-180,180'],
         ]);
+        if (($data['scope'] ?? null) === 'overview') {
+            return response()->json(['data' => $facilities->overview($data['type']),
+                'source' => 'CargoTrace reference locations']);
+        }
         $box = array_map(fn ($key) => (float) $data[$key], ['south', 'west', 'north', 'east']);
         if ($box[0] >= $box[2] || $box[1] >= $box[3] || $box[2] - $box[0] > 3 || $box[3] - $box[1] > 4) {
             throw ValidationException::withMessages(['bounds' => 'Zoom in before loading facilities; maximum viewport is 3° latitude by 4° longitude.']);
         }
+        $references = collect($facilities->overview($data['type']))
+            ->filter(fn (array $item) => $item['latitude'] >= $box[0] && $item['latitude'] <= $box[2]
+                && $item['longitude'] >= $box[1] && $item['longitude'] <= $box[3]);
         $items = $facilities->within($data['type'], $box);
         if ($items === null) {
-            return response()->json(['message' => 'Facility map data is temporarily unavailable.', 'code' => 'EXTERNAL_API_UNAVAILABLE'], 503);
+            $items = [];
         }
-        return response()->json(['data' => $items, 'source' => 'OpenStreetMap / Overpass',
-            'note' => 'Up to 120 mapped facilities in the viewport; coverage and positions are community maintained, not live vehicle telemetry.']);
+        return response()->json(['data' => $references->concat($items)->values()->all(),
+            'source' => 'CargoTrace reference locations / OpenStreetMap',
+            'note' => 'Reference locations and up to 120 OpenStreetMap facilities in the viewport; positions are not live telemetry.']);
     }
 }

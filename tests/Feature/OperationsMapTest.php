@@ -55,19 +55,33 @@ class OperationsMapTest extends TestCase
             ['type' => 'way', 'id' => 456, 'center' => ['lat' => -6.2, 'lon' => 106.9], 'tags' => ['name' => 'Warehouse Example']],
         ]], 200)]);
         $this->getJson('/api/map/facilities?type=ports&south=-7&west=106&north=-6&east=107')
-            ->assertOk()->assertJsonCount(2, 'data')
-            ->assertJsonPath('data.0.name', 'Port Example')
-            ->assertJsonMissingPath('data.0.secret');
+            ->assertOk()->assertJsonCount(3, 'data')
+            ->assertJsonFragment(['name' => 'Port Example'])
+            ->assertJsonMissingPath('data.1.secret');
         Http::assertSent(fn ($request) => str_contains($request->url(), 'overpass-api.de/api/interpreter'));
     }
 
-    public function test_facility_upstream_failure_returns_safe_error(): void
+    public function test_facility_overview_has_worldwide_reference_points_without_overpass(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        Http::preventStrayRequests();
+
+        foreach (['ports', 'airports', 'land'] as $type) {
+            $this->getJson('/api/map/facilities?type='.$type.'&scope=overview')
+                ->assertOk()
+                ->assertJsonCount($type === 'land' ? 8 : ($type === 'ports' ? 12 : 11), 'data');
+        }
+
+        Http::assertNothingSent();
+    }
+
+    public function test_facility_upstream_failure_keeps_reference_points_available(): void
     {
         Sanctum::actingAs(User::factory()->create());
         Http::preventStrayRequests();
         Http::fake(['overpass-api.de/*' => Http::response('provider secret', 500)]);
         $response = $this->getJson('/api/map/facilities?type=airports&south=1&west=103&north=2&east=104')
-            ->assertStatus(503)->assertJsonPath('code', 'EXTERNAL_API_UNAVAILABLE');
+            ->assertOk()->assertJsonPath('data.0.name', 'Singapore Changi Airport');
         $this->assertStringNotContainsString('secret', $response->getContent());
     }
 }
