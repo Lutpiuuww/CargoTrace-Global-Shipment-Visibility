@@ -5,17 +5,19 @@ import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
 window.L = L;
 setWorkerUrl('/js/maplibre-worker.js?v=' + getVersion());
 
-const fallbackAttribution = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors';
+const imageryAttribution = '<a href="https://cloudless.eox.at" target="_blank" rel="noreferrer">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025)';
 
 window.CargoMapBase = {
     addTo(map) {
         if (document.createElement('canvas').getContext('webgl2')) {
-            return maplibreGL({ style: '/maps/cargotrace.json' }).addTo(map);
+            return maplibreGL({ style: '/maps/cargotrace.json', renderWorldCopies: false }).addTo(map);
         }
 
-        return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        return L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg', {
             maxZoom: 19,
-            attribution: fallbackAttribution,
+            maxNativeZoom: 14,
+            noWrap: true,
+            attribution: imageryAttribution,
         }).addTo(map);
     },
 };

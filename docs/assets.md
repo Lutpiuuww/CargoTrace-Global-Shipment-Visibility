@@ -1,7 +1,8 @@
 # Asset and dependency attribution
 
 - Laravel, Sanctum and PHPUnit: Composer dependencies; versions/licenses are recorded in composer.lock and vendor package metadata.
-- Leaflet and OpenStreetMap: interactive maps and map data; provider attribution remains visible in map controls. OpenStreetMap data attribution links to https://www.openstreetmap.org/copyright.
+- Leaflet, MapLibre and OpenStreetMap: interactive maps, labels, boundaries and road data. OpenStreetMap data attribution links to https://www.openstreetmap.org/copyright.
+- 2D satellite imagery: EOxCloudless 2025 by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025), https://cloudless.eox.at. The 2025 public WMTS layer is licensed for noncommercial use under CC BY-NC-SA 4.0 with visible map attribution. It is suitable for this university demonstration; a commercial deployment needs a licensed imagery source. See https://cloudless.eox.at/license-non-commercial.
 - Open-Meteo: external current weather lookup through the server adapter; weather is context, not a predictive ETA model.
 - OpenStreetMap Overpass: on-demand facilities lookup; alternative tile providers are HOT and Esri Light Gray Canvas, each with its provider attribution.
 - Chart.js: charts loaded from the pinned jsDelivr URL in the Blade shell.

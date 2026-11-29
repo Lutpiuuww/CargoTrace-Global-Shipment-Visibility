@@ -842,7 +842,8 @@ function initializeOperationsMap(shipments) {
     }
 
     operationsMap = L.map('operations-map', {
-        worldCopyJump: true,
+        worldCopyJump: false,
+        minZoom: 3,
         zoomControl: false,
         attributionControl: true
     }).setView([12, 105], 4);
@@ -1097,7 +1098,7 @@ function initializeOperationsMap(shipments) {
             } else if (region === 'americas') {
                 operationsMap.setView([10, -85], 3);
             } else if (region === 'global') {
-                operationsMap.setView([20, 0], 2);
+                operationsMap.setView([20, 0], 3);
             }
             document.dispatchEvent(new CustomEvent('cargotrace:region-focused',{detail:{region}}));
         });

@@ -13,7 +13,9 @@ Live presentation site: [cargotrace-lutpiuuww.alwaysdata.net](https://cargotrace
 ![OpenStreetMap](https://img.shields.io/badge/Map-OpenStreetMap-7EBC6F?style=for-the-badge&logo=openstreetmap)
 ![PHPUnit](https://img.shields.io/badge/Tests-105%20Passed%20%7C%201550%20Assertions-success?style=for-the-badge)
 
-CargoTrace is an educational shipment visibility platform built with **Laravel 13**, **MySQL 8**, **Vanilla JavaScript**, and **Leaflet.js + OpenStreetMap**. Developed as a capstone portfolio project for the Web Programming 2 final evaluation (UAS), it combines shipment records, tracking events, weather lookups, and clearly labeled simulated Air Freight, Ocean Maritime, and Land Logistics routes.
+CargoTrace is an educational shipment visibility platform built with **Laravel 13**, **MySQL 8**, **Vanilla JavaScript**, and **Leaflet.js + OpenStreetMap**. The 2D maps show EOxCloudless satellite imagery beneath OpenStreetMap labels, boundaries, routes and shipment markers. Developed as a capstone portfolio project for the Web Programming 2 final evaluation (UAS), it combines shipment records, tracking events, weather lookups, and clearly labeled simulated Air Freight, Ocean Maritime, and Land Logistics routes.
+
+The satellite layer uses the 2025 EOxCloudless noncommercial license for this university project. Its attribution is shown on the map. Commercial use requires a separately licensed imagery source; see [asset attribution](docs/assets.md). The 2D map starts closer and does not repeat the world horizontally. The 3D globe is unchanged.
 
 The platform supports a worldwide reference network spanning Asia-Pacific, Europe, the Middle East, Africa and the Americas. Aceh and North Sumatra remain part of that network. The global release adds 32 reference ports and airports without replacing existing customer shipments or tracking histories.
 
