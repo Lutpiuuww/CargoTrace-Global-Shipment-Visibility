@@ -10,16 +10,22 @@ use Illuminate\Support\Facades\Validator;
 
 class CreateDeploymentAdministrator extends Command
 {
-    protected $signature = 'cargotrace:create-admin';
+    protected $signature = 'cargotrace:create-admin {--email=} {--name=} {--password-env=}';
 
     protected $description = 'Create the first deployment administrator without default credentials';
 
     public function handle(): int
     {
-        $email = strtolower(trim((string) $this->ask('Administrator email')));
-        $name = trim((string) $this->ask('Administrator name', 'CargoTrace Administrator'));
-        $password = (string) $this->secret('Password (at least 12 characters)');
-        $confirmation = (string) $this->secret('Confirm password');
+        $email = strtolower(trim((string) ($this->option('email') ?: $this->ask('Administrator email'))));
+        $name = trim((string) ($this->option('name') ?: $this->ask('Administrator name', 'CargoTrace Administrator')));
+        $passwordEnv = (string) $this->option('password-env');
+        if ($passwordEnv !== '') {
+            $password = (string) getenv($passwordEnv);
+            $confirmation = $password;
+        } else {
+            $password = (string) $this->secret('Password (at least 12 characters)');
+            $confirmation = (string) $this->secret('Confirm password');
+        }
         $validator = Validator::make(compact('email', 'name', 'password') + ['password_confirmation' => $confirmation], [
             'email' => ['required', 'email', 'max:255'],
             'name' => ['required', 'string', 'max:255'],

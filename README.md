@@ -406,7 +406,11 @@ All seeded demo accounts use the private password set in `SEED_DEMO_PASSWORD`. T
 - **Core Technology Stack**: Laravel 13, PHP 8.3+, MySQL 8, Leaflet.js, OpenStreetMap, Open-Meteo Weather API.
 - **Project approach**: Layered Laravel application with role-based authorization, validation, audit logging, and automated tests.
 
-## Deploy on Vercel
+## Deploy on Laravel Cloud
+
+Use the [Laravel Cloud deployment guide](docs/deploy-laravel-cloud.md) for the recommended Laravel and managed MySQL setup. It includes build and deploy commands that check configuration, connect to the database, run migrations, and verify the required tables before traffic switches to a new release.
+
+## Deploy on Vercel (existing setup)
 
 Import the GitHub repository with the **Other** preset and the repository root as the Root Directory. Use the build settings from `vercel.json`. Vercel serves the committed CSS, scripts, images and videos as static assets. The PHP 8.4 community runtime installs the locked Composer dependencies and forwards web and API requests to Laravel.
 

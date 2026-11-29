@@ -45,6 +45,23 @@ class DeploymentTest extends TestCase
         $this->assertSame($password, $user->fresh()->password);
     }
 
+    public function test_first_administrator_can_be_created_by_a_one_off_cloud_command(): void
+    {
+        putenv('CARGOTRACE_INITIAL_ADMIN_PASSWORD=private cloud password');
+
+        try {
+            $this->artisan('cargotrace:create-admin --email=cloud-owner@example.test --name="Cloud Owner" --password-env=CARGOTRACE_INITIAL_ADMIN_PASSWORD')
+                ->doesntExpectOutputToContain('private cloud password')
+                ->assertSuccessful();
+        } finally {
+            putenv('CARGOTRACE_INITIAL_ADMIN_PASSWORD');
+        }
+
+        $administrator = User::where('email', 'cloud-owner@example.test')->firstOrFail();
+        $this->assertSame(UserRole::ADMINISTRATOR, $administrator->role);
+        $this->assertTrue(Hash::check('private cloud password', $administrator->password));
+    }
+
     public function test_readiness_check_reports_failures_without_secret_values(): void
     {
         config(['app.env' => 'production', 'app.debug' => false, 'app.url' => 'https://example.wasmer.app',
@@ -89,5 +106,39 @@ class DeploymentTest extends TestCase
         User::factory()->create(['role' => UserRole::CUSTOMER, 'is_active' => true]);
         $this->artisan('cargotrace:check-deploy --database')
             ->expectsOutput('FAIL Active administrator exists')->assertFailed();
+    }
+
+    public function test_preflight_reports_blank_mysql_settings_without_exposing_credentials(): void
+    {
+        $originalConnection = config('database.default');
+        try {
+            config(['database.default' => 'mysql', 'database.connections.mysql.host' => '',
+                'database.connections.mysql.port' => '', 'database.connections.mysql.database' => '',
+                'database.connections.mysql.username' => '']);
+
+            $this->artisan('cargotrace:check-deploy --connection-only')
+                ->expectsOutput('FAIL MySQL host configured')
+                ->expectsOutput('FAIL MySQL port configured')
+                ->expectsOutput('FAIL MySQL database configured')
+                ->expectsOutput('FAIL MySQL username configured')
+                ->expectsOutput('FAIL Database connection')
+                ->assertFailed();
+        } finally {
+            config(['database.default' => $originalConnection]);
+        }
+    }
+
+    public function test_first_release_can_check_schema_before_an_administrator_exists(): void
+    {
+        config(['app.env' => 'production', 'app.debug' => false, 'app.url' => 'https://example.laravel.cloud',
+            'app.key' => 'base64:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=',
+            'session.driver' => 'database', 'session.secure' => true, 'session.http_only' => true,
+            'cache.default' => 'database', 'queue.default' => 'sync']);
+
+        $this->artisan('cargotrace:check-deploy --database --skip-admin')
+            ->expectsOutput('PASS Database connection')
+            ->expectsOutput('PASS Database table users')
+            ->doesntExpectOutputToContain('Active administrator exists')
+            ->assertSuccessful();
     }
 }
