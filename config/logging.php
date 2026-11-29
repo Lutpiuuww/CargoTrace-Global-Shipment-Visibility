@@ -3,6 +3,7 @@
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
+use Monolog\Formatter\LineFormatter;
 use Monolog\Processor\PsrLogMessageProcessor;
 
 return [
@@ -101,7 +102,10 @@ return [
             'handler_with' => [
                 'stream' => 'php://stderr',
             ],
-            'formatter' => env('LOG_STDERR_FORMATTER'),
+            'formatter' => LineFormatter::class,
+            'formatter_with' => [
+                'format' => "%datetime% %level_name%: %message%\n",
+            ],
             'processors' => [PsrLogMessageProcessor::class],
         ],
 
