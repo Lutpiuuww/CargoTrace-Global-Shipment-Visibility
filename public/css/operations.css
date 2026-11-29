@@ -760,6 +760,10 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
   object-fit: cover;
   background: #dcebed;
 }
+.customer-journey-media video[data-journey] {
+  pointer-events: none;
+  user-select: none;
+}
 
 /* Customer Active Shipments Showcase Panel */
 .customer-showcase-panel {

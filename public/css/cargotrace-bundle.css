@@ -2526,3 +2526,8 @@ body { line-height:1.55; }
 .cargo-assistant.is-dragging .assistant-launcher img{transform:none;transition:none}
 @media(max-width:600px){.cargo-assistant .assistant-panel{width:calc(100vw - 28px);max-width:calc(100vw - 28px);inset:auto}}
 @media(prefers-reduced-motion:reduce){.assistant-launcher img{transition:none}.assistant-launcher:hover img{transform:none}}
+.mega-workspace .customer-journey-media video[data-journey] {
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}

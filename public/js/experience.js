@@ -75,10 +75,13 @@
     const initialized = new WeakSet();
     const activeVideos = new Set();
     const playbackAttempts = new WeakMap();
+    function pauseVideo(video) {
+        playbackAttempts.set(video, (playbackAttempts.get(video) || 0) + 1);
+        video.pause();
+    }
     function playWithSound(video) {
         const attempt = (playbackAttempts.get(video) || 0) + 1;
         playbackAttempts.set(video, attempt);
-        video.dataset.autoplayAttempted = 'true';
         video.muted = false;
         video.volume = 1;
         video.play().then(() => {
@@ -86,12 +89,11 @@
         }).catch(error => {
             if (playbackAttempts.get(video) !== attempt || !video.isConnected || document.hidden) return;
             if (error.name !== 'NotAllowedError') {
-                delete video.dataset.autoplayAttempted;
                 return;
             }
             video.muted = true;
             video.dataset.waitingForAudio = 'true';
-            video.play().catch(() => { /* Native controls remain available if all autoplay is blocked. */ });
+            video.play().catch(() => {});
         });
     }
     function fitIntro() {
@@ -121,22 +123,36 @@
     const navigation = document.getElementById('sidebar');
     if (navigation && typeof ResizeObserver !== 'undefined') new ResizeObserver(fitIntro).observe(navigation);
     document.fonts?.ready.then(fitIntro);
-    const visibility = new IntersectionObserver(entries => entries.forEach(entry => {
-        const video = entry.target;
-        if (!entry.isIntersecting || document.hidden || reducedMotion.matches || constrained || document.body.classList.contains('entry-active')) { video.pause(); return; }
-        if (video.dataset.autoplayAttempted) return;
-        playWithSound(video);
-    }), { threshold: .3 });
+    function syncPlayback(video, ratio) {
+        if (ratio < .3 || document.hidden || reducedMotion.matches || constrained || document.body.classList.contains('entry-active')) {
+            if (!video.paused) pauseVideo(video);
+            return;
+        }
+        if (video.paused) playWithSound(video);
+    }
+    function visibleRatio(video) {
+        const bounds = video.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) return 0;
+        const visibleWidth = Math.max(0, Math.min(bounds.right, innerWidth) - Math.max(bounds.left, 0));
+        const visibleHeight = Math.max(0, Math.min(bounds.bottom, innerHeight) - Math.max(bounds.top, 0));
+        return visibleWidth * visibleHeight / (bounds.width * bounds.height);
+    }
+    const visibility = new IntersectionObserver(entries => entries.forEach(entry => syncPlayback(entry.target, visibleRatio(entry.target))), { threshold: [0, .3] });
+    function checkVisibleVideos() {
+        activeVideos.forEach(video => { if (video.isConnected) syncPlayback(video, visibleRatio(video)); });
+    }
+    let scrollCheckTimer;
+    window.addEventListener('scroll', () => {
+        clearTimeout(scrollCheckTimer);
+        scrollCheckTimer = setTimeout(checkVisibleVideos, 60);
+    }, { passive: true });
     function enhance() {
         requestAnimationFrame(fitIntro);
-        activeVideos.forEach(video => { if (!video.isConnected) { video.pause(); visibility.unobserve(video); activeVideos.delete(video); } });
+        activeVideos.forEach(video => { if (!video.isConnected) { pauseVideo(video); visibility.unobserve(video); activeVideos.delete(video); } });
         document.querySelectorAll('video[data-journey]').forEach(video => {
             if (initialized.has(video)) return;
             initialized.add(video);
             activeVideos.add(video);
-            video.muted = false;
-            video.defaultMuted = false;
-            video.volume = 1;
             visibility.observe(video);
         });
     }
@@ -144,9 +160,9 @@
         if (!event?.isTrusted || (event.type === 'keydown' && !['Enter', ' '].includes(event.key))) return;
         if (reducedMotion.matches || constrained) return;
         activeVideos.forEach(video => {
-            if (!video.isConnected || (!video.dataset.waitingForAudio && video.dataset.autoplayAttempted) || document.hidden || document.body.classList.contains('entry-active')) return;
+            if (!video.isConnected || !video.dataset.waitingForAudio || document.hidden || document.body.classList.contains('entry-active')) return;
             const bounds = video.getBoundingClientRect();
-            if (bounds.bottom <= 0 || bounds.top >= innerHeight || video.ended) return;
+            if (bounds.bottom <= 0 || bounds.top >= innerHeight) return;
             delete video.dataset.waitingForAudio;
             playWithSound(video);
         });
@@ -155,9 +171,11 @@
     document.addEventListener('pointerup', unlockAudio);
     document.addEventListener('touchend', unlockAudio, { passive: true });
     document.addEventListener('keydown', unlockAudio);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) document.querySelectorAll('video[data-journey]').forEach(video => video.pause()); });
-    reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) document.querySelectorAll('video[data-journey]').forEach(video => video.pause()); });
-    document.addEventListener('cargotrace:entered', () => document.querySelectorAll('video[data-journey]').forEach(video => { visibility.unobserve(video); visibility.observe(video); }));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) activeVideos.forEach(pauseVideo); else checkVisibleVideos(); });
+    window.addEventListener('pagehide', () => activeVideos.forEach(pauseVideo));
+    window.addEventListener('pageshow', checkVisibleVideos);
+    reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) activeVideos.forEach(pauseVideo); else checkVisibleVideos(); });
+    document.addEventListener('cargotrace:entered', checkVisibleVideos);
     new MutationObserver(enhance).observe(document.getElementById('content') || document.body, { childList: true, subtree: true });
     opening();
     enhance();
