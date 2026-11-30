@@ -17,7 +17,7 @@ CargoTrace is an educational shipment visibility platform built with **Laravel 1
 
 The satellite layer uses the 2025 EOxCloudless noncommercial license for this university project. Its attribution is shown on the map. Commercial use requires a separately licensed imagery source; see [asset attribution](docs/assets.md). The 2D map starts closer and does not repeat the world horizontally. The 3D globe is unchanged.
 
-The platform supports a worldwide reference network spanning Asia-Pacific, Europe, the Middle East, Africa and the Americas. Aceh and North Sumatra remain part of that network. The global release adds 32 reference ports and airports without replacing existing customer shipments or tracking histories.
+The platform supports reference locations across Asia-Pacific, Europe, the Middle East, Africa and the Americas. The network also includes Indonesian city hubs and ports across Sumatra, Java, Bali, Nusa Tenggara, Kalimantan, Sulawesi, Maluku and Papua. These are selectable reference points, not verified door-to-door carrier coverage. Existing shipments and tracking histories are preserved.
 
 ---
 
@@ -25,7 +25,7 @@ The platform supports a worldwide reference network spanning Asia-Pacific, Europ
 
 ### Pre-deployment audit (20 November 2026)
 
-Archived shipments now retain usable booking history and test invoices without broken tracking links. Deployment checks include the complete core/booking schema and an active administrator; an unconfigured optional assistant no longer blocks core readiness. The Wasmer package has been refreshed to include customer bookings and simulated payments. **100 backend tests / 1,466 assertions**, existing UI/motion/locale checks, Composer validation and native-PHP HTTP checks against the production package passed. The production dependency audit reported no advisories or abandoned packages.
+Archived shipments retain usable booking history and test invoices without broken tracking links. Deployment checks include the core/booking schema and an active administrator; an unconfigured optional assistant does not block core readiness. The current backend suite passes **109 tests / 1,655 assertions**, including dynamic route quotes and weather risk checks. Earlier UI/motion/locale and production package checks are documented in the release audit.
 
 Checkout offers QRIS, virtual account, card and crypto. Confirmation records an internal payment without transferring funds or requiring gateway credentials. Staff can filter bookings by payment method. Actual Wasmer runtime, managed MySQL and public HTTPS workflows still require the owner's hosted verification. Read the [release findings, fixes and remaining boundaries](docs/release-audit-2026-11-20.md).
 
@@ -39,9 +39,9 @@ The overview journey film loops as a noninteractive visual without video control
 
 New customers can choose **Create account** on the sign-in page, register with their name, email and a password of at least 12 characters, and enter the customer portal immediately. Staff and administrator accounts remain administrator-managed.
 
-Customers can book a listed route, calculate IDR shipping from actual/volumetric weight and optional packing, then run an internal payment simulation. Successful test payments unlock a test invoice PDF; staff separately assign the carrier and schedule to create the operational shipment. Administrators manage example tariffs. No gateway account, payment API key or real money is involved. These example tariffs are not carrier quotes, and test payments must not be counted as actual revenue.
+Customers can select origin and destination locations worldwide, choose air or sea freight, or land freight within one country, then calculate an IDR estimate from actual/volumetric weight and optional packing. An active administrator tariff takes precedence; other pairs receive a distance-based estimate. The quote and order identify domestic, Indonesian export, Indonesian import or other cross-border movement. Cross-border documents, restrictions, serviceability, customs clearance and duties require staff verification. Payment remains an internal simulation with no money transfer; staff separately assign a carrier and schedule to create the operational shipment. Estimates are not carrier quotes or actual revenue.
 
-After installing, run `php artisan migrate` and optionally `php artisan cargotrace:seed-booking-rates` to add ten example corridors without replacing existing rates or shipment records. Open **Orders & payments** in the workspace. Read [setup, role workflow, pricing rules and simulator limitations](docs/booking-simulator.md).
+After installing, run `php artisan migrate` and `php artisan db:seed --class=GlobalNetworkSeeder` to add worldwide and Indonesian reference locations. Optionally run `php artisan cargotrace:seed-booking-rates` for example tariffs. The alwaysdata deploy workflow runs the reference-location seeder after migration. Open **Orders & payments** in the workspace. Read [setup, role workflow, pricing rules and simulator limitations](docs/booking-simulator.md).
 
 Verification: **97 backend tests / 1,442 assertions** passed. Browser QA exercised quote recalculation, failed/successful test payments, PDF download, staff scheduling, Indonesian/Arabic navigation and 390/768 px layouts against a disposable database. The new tests also cover JSON session serialization, quote expiry, price tampering, duplicate requests, ownership and role restrictions.
 
@@ -277,7 +277,8 @@ All API routes require `Accept: application/json` and the `/api` prefix.
 - `POST /api/shipments/{id}/status`: Controlled status transition with audit logging.
 - `GET /api/shipments/{id}/tracking`: Chronological tracking event history.
 - `POST /api/shipments/{id}/tracking`: Append historical tracking event.
-- `GET /api/shipments/{id}/weather`: Real-time weather lookup via Open-Meteo.
+- `GET /api/shipments/{id}/weather`: On-demand Open-Meteo current weather model at the last recorded position or origin.
+- `GET /api/shipments/{id}/route-conditions`: On-demand weather risk near the last recorded point and destination, plus modelled wave height for sea routes when available. This is a weather indicator, not a live storm alert, operational exception or vehicle position. The UI shows model timestamps and source. Actual disruptions come from recorded shipment exceptions and checkpoints.
 - `GET /api/shipments/{id}/exceptions`: List exceptions for a shipment.
 - `POST /api/shipments/{id}/exceptions`: File a new operational/weather exception.
 - `PATCH /api/exceptions/{id}`: Update exception resolution status.

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\UserRole;
 use App\Models\BookingRate;
+use App\Models\Location;
 use App\Models\ShipmentOrder;
 use App\Models\SimulatedPayment;
 use App\Models\User;
@@ -15,6 +16,43 @@ class BookingService
 {
     public function __construct(private AuditLogService $audit) {}
 
+    public function resolveRate(Location $origin, Location $destination, string $mode): BookingRate
+    {
+        if (! $origin->is_active || ! $destination->is_active || $origin->id === $destination->id) {
+            throw ValidationException::withMessages(['destination_location_id' => 'Choose two different, available locations.']);
+        }
+        if ($mode === 'LAND' && $origin->country_code !== $destination->country_code) {
+            throw ValidationException::withMessages(['transport_mode' => 'Land estimates are available within one country only.']);
+        }
+        if ($mode === 'SEA' && (! str_contains(strtolower($origin->name), 'port') || ! str_contains(strtolower($destination->name), 'port'))) {
+            throw ValidationException::withMessages(['transport_mode' => 'Select port locations at both ends for sea freight.']);
+        }
+
+        $existing = BookingRate::where('origin_location_id', $origin->id)
+            ->where('destination_location_id', $destination->id)->where('transport_mode', $mode)
+            ->where('is_active', true)->orderBy('id')->first();
+        if ($existing) return $existing;
+
+        $lat1 = deg2rad((float) $origin->latitude);
+        $lat2 = deg2rad((float) $destination->latitude);
+        $deltaLat = $lat2 - $lat1;
+        $deltaLon = deg2rad((float) $destination->longitude - (float) $origin->longitude);
+        $a = sin($deltaLat / 2) ** 2 + cos($lat1) * cos($lat2) * sin($deltaLon / 2) ** 2;
+        $distanceKm = 6371 * 2 * asin(min(1, sqrt($a)));
+        $factor = ['AIR' => 1.7, 'SEA' => 1.3, 'LAND' => 1.25][$mode];
+        $estimatedKm = max(25, $distanceKm * $factor);
+        $base = (int) min(100000000, ceil((['AIR' => 85000, 'SEA' => 120000, 'LAND' => 35000][$mode]
+            + $estimatedKm * ['AIR' => 75, 'SEA' => 32, 'LAND' => 48][$mode]) / 1000) * 1000);
+        $perKg = (int) min(1000000, ceil((['AIR' => 16000, 'SEA' => 5000, 'LAND' => 3500][$mode]
+            + $estimatedKm * ['AIR' => 6, 'SEA' => 1.5, 'LAND' => 2][$mode]) / 1000) * 1000);
+
+        return BookingRate::firstOrCreate([
+            'origin_location_id' => $origin->id, 'destination_location_id' => $destination->id,
+            'transport_mode' => $mode, 'service' => 'Distance-based estimate',
+        ], ['base_idr' => $base, 'per_kg_idr' => $perKg, 'volumetric_divisor' => 5000,
+            'packing_idr' => 25000, 'is_active' => true]);
+    }
+
     public function quote(BookingRate $rate, array $data): array
     {
         if (! $rate->is_active || ! $rate->origin->is_active || ! $rate->destination->is_active) {
@@ -25,7 +63,13 @@ class BookingService
         $shipping = $rate->base_idr + $billable * $rate->per_kg_idr;
         $packing = ! empty($data['packing']) ? $rate->packing_idr : 0;
 
+        $originCountry = $rate->origin->country_code;
+        $destinationCountry = $rate->destination->country_code;
+        $direction = $originCountry === $destinationCountry ? 'DOMESTIC'
+            : ($originCountry === 'ID' ? 'EXPORT' : ($destinationCountry === 'ID' ? 'IMPORT' : 'CROSS_BORDER'));
         return ['currency' => 'IDR', 'route' => $rate->origin->city.', '.$rate->origin->country.' / '.$rate->destination->city.', '.$rate->destination->country,
+            'direction' => $direction, 'origin_country_code' => $originCountry,
+            'destination_country_code' => $destinationCountry, 'customs_required' => $originCountry !== $destinationCountry,
             'origin_id' => $rate->origin_location_id, 'destination_id' => $rate->destination_location_id,
             'mode' => $rate->transport_mode, 'service' => $rate->service, 'base_idr' => $rate->base_idr,
             'per_kg_idr' => $rate->per_kg_idr, 'divisor' => $rate->volumetric_divisor,

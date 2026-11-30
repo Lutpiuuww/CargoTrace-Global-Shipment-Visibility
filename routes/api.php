@@ -32,6 +32,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::get('/shipments/{shipment}/tracking', [ShipmentController::class, 'tracking'])->whereNumber('shipment');
     Route::get('/shipments/{shipment}/map', [ShipmentController::class, 'map'])->whereNumber('shipment');
     Route::get('/shipments/{shipment}/weather', [ShipmentController::class, 'weather'])->whereNumber('shipment')->middleware('throttle:30,1');
+    Route::get('/shipments/{shipment}/route-conditions', [ShipmentController::class, 'routeConditions'])->whereNumber('shipment')->middleware('throttle:20,1');
     Route::get('/shipments/{shipment}/exceptions', [ShipmentController::class, 'exceptions'])->whereNumber('shipment');
     Route::get('/exceptions/{exception}', [ShipmentExceptionController::class, 'show'])->whereNumber('exception');
 

@@ -48,23 +48,19 @@ class BookingController extends Controller
         $saved = $request->session()->get('booking_quote');
         $current = $saved && $request->query('quote') === $saved['token'] && $saved['expires'] >= now()->timestamp
             && ! $request->session()->has('errors');
-        return response()->view('bookings.create', ['rates' => $this->rates(),
+        return response()->view('bookings.create', ['locations' => Location::where('is_active', true)->orderBy('country')->orderBy('city')->get(),
             'input' => $current ? $saved['input'] : $request->old(), 'preview' => $current ? $saved['quote'] : null,
             'token' => $current ? $saved['token'] : null])->header('Cache-Control', 'private, no-store');
-    }
-
-    private function rates()
-    {
-        return BookingRate::with(['origin', 'destination'])->where('is_active', true)
-            ->whereHas('origin', fn ($q) => $q->where('is_active', true))
-            ->whereHas('destination', fn ($q) => $q->where('is_active', true))->orderBy('service')->get();
     }
 
     public function quote(Request $request, BookingService $service)
     {
         abort_unless($request->user()->role === UserRole::CUSTOMER, 403);
         $data = $request->validate([
-            'booking_rate_id' => ['required', 'integer', 'exists:booking_rates,id'],
+            'booking_rate_id' => ['nullable', 'integer', 'exists:booking_rates,id'],
+            'origin_location_id' => ['required_without:booking_rate_id', 'integer', Rule::exists('locations', 'id')->where('is_active', true)],
+            'destination_location_id' => ['required_without:booking_rate_id', 'different:origin_location_id', 'integer', Rule::exists('locations', 'id')->where('is_active', true)],
+            'transport_mode' => ['required_without:booking_rate_id', Rule::in(['AIR', 'SEA', 'LAND'])],
             'sender_name' => ['required', 'string', 'max:100'], 'sender_phone' => ['required', 'string', 'max:30'],
             'pickup_address' => ['required', 'string', 'max:500'],
             'recipient_name' => ['required', 'string', 'max:100'], 'recipient_phone' => ['required', 'string', 'max:30'],
@@ -73,7 +69,11 @@ class BookingController extends Controller
             'length_cm' => ['required', 'integer', 'between:1,200'], 'width_cm' => ['required', 'integer', 'between:1,200'],
             'height_cm' => ['required', 'integer', 'between:1,200'], 'packing' => ['sometimes', 'boolean'],
         ]);
-        $preview = $service->quote(BookingRate::findOrFail($data['booking_rate_id']), $data);
+        $rate = ! empty($data['booking_rate_id']) ? BookingRate::findOrFail($data['booking_rate_id'])
+            : $service->resolveRate(Location::findOrFail($data['origin_location_id']),
+                Location::findOrFail($data['destination_location_id']), $data['transport_mode']);
+        $data['booking_rate_id'] = $rate->id;
+        $preview = $service->quote($rate, $data);
         $token = (string) Str::uuid();
         $request->session()->put('booking_quote', ['token' => $token, 'input' => $data, 'quote' => $preview, 'expires' => now()->addMinutes(30)->timestamp]);
         return redirect()->route('orders.create', ['quote' => $token]);

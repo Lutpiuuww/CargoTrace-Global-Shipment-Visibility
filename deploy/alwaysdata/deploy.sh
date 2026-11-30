@@ -27,6 +27,7 @@ git merge --ff-only "$expected_sha"
 composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
 php artisan config:clear
 php artisan migrate --force
+php artisan db:seed --class=GlobalNetworkSeeder --force
 php artisan view:clear
 php artisan route:clear
 php artisan cargotrace:check-deploy --database --skip-admin

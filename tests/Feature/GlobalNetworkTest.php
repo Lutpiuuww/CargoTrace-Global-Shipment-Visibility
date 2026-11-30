@@ -15,7 +15,7 @@ class GlobalNetworkTest extends TestCase
     {
         $this->seed(GlobalNetworkSeeder::class);
         $this->seed(GlobalNetworkSeeder::class);
-        $this->assertDatabaseCount('locations', 32);
+        $this->assertDatabaseCount('locations', 71);
         foreach (Location::all() as $hub) {
             $this->assertContains($hub->timezone, timezone_identifiers_list());
             $this->assertTrue(abs((float)$hub->latitude) <= 90 && abs((float)$hub->longitude) <= 180);

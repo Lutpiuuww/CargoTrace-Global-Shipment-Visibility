@@ -1,4 +1,5 @@
-<p class="booking-route">{{ $quote['route'] }}</p><p class="booking-help">{{ $quote['mode'] }} · {{ $quote['service'] === 'Standard test tariff' ? 'Standard' : $quote['service'] }}</p>
+<p class="booking-route">{{ $quote['route'] }}</p><p class="booking-help">@if(isset($quote['direction'])){{ str_replace('_', ' ', $quote['direction']) }} · @endif{{ $quote['mode'] }} · {{ $quote['service'] === 'Standard test tariff' ? 'Standard' : $quote['service'] }}</p>
+@if($quote['customs_required'] ?? false)<p class="booking-help">Cross-border shipment: export and import documents, customs review, duties and restrictions may apply. Staff must confirm the route before dispatch.</p>@endif
 <dl class="booking-breakdown">
     <div><dt>Volumetric weight</dt><dd>{{ number_format($quote['volumetric_kg'], 2) }} kg</dd></div>
     <div><dt>Billable weight</dt><dd>{{ $quote['billable_kg'] }} kg</dd></div>

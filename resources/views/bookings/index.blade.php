@@ -24,12 +24,12 @@
 <section class="booking-panel">
 @forelse($orders as $order)
     <article class="booking-order-row">
-        <div><a class="booking-order-number" href="{{ route('orders.show', $order) }}">{{ $order->number }}</a><p>{{ $order->quote['route'] }}</p><small>{{ $order->quote['mode'] }} · {{ $order->quote['service'] === 'Standard test tariff' ? 'Standard' : $order->quote['service'] }}@if(auth()->user()->role !== \App\Enums\UserRole::CUSTOMER) · {{ $order->customer->name }}@endif</small></div>
+        <div><a class="booking-order-number" href="{{ route('orders.show', $order) }}">{{ $order->number }}</a><p>{{ $order->quote['route'] }}</p><small>@if(isset($order->quote['direction'])){{ str_replace('_', ' ', $order->quote['direction']) }} · @endif{{ $order->quote['mode'] }} · {{ $order->quote['service'] === 'Standard test tariff' ? 'Standard' : $order->quote['service'] }}@if(auth()->user()->role !== \App\Enums\UserRole::CUSTOMER) · {{ $order->customer->name }}@endif</small></div>
         <div><span class="booking-status {{ $order->paymentLabel() === 'PAID' ? 'is-paid' : '' }}">{{ $order->paymentLabel() === 'PAID' ? 'Paid' : ucfirst(strtolower($order->paymentLabel())) }}</span>@if($order->latestPayment)<small>{{ \App\Models\SimulatedPayment::METHODS[$order->latestPayment->method] ?? $order->latestPayment->method }}</small>@endif<p>{{ $order->shipment?->trashed() ? 'Shipment archived' : ($order->shipment_id ? 'Shipment created' : 'Not dispatched') }}</p></div>
         <div class="booking-row-total"><strong>IDR {{ number_format($order->total_idr) }}</strong><a href="{{ route('orders.show', $order) }}">View order</a></div>
     </article>
 @empty
-    <div class="booking-empty"><h2>No bookings yet</h2><p>@if(auth()->user()->role === \App\Enums\UserRole::CUSTOMER)Choose an available route to calculate your first shipping quote.@else Customer bookings will appear here for scheduling after payment.@endif</p></div>
+    <div class="booking-empty"><h2>No bookings yet</h2><p>@if(auth()->user()->role === \App\Enums\UserRole::CUSTOMER)Choose an origin and destination to calculate your first shipping quote.@else Customer bookings will appear here for scheduling after payment.@endif</p></div>
 @endforelse
 </section>
 <div class="booking-pagination">{{ $orders->links() }}</div>

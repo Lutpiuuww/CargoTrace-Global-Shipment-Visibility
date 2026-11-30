@@ -8,17 +8,18 @@ From the repository root, after the normal README installation:
 
 ```powershell
 php artisan migrate
+php artisan db:seed --class=GlobalNetworkSeeder
 php artisan cargotrace:seed-booking-rates
 ```
 
-The migration adds `booking_rates`, `shipment_orders` and `simulated_payments`. It does not reset existing shipments. The optional command adds ten example corridors covering Asia, Europe, Africa, the Americas and Oceania, plus any missing reference hubs. It preserves existing tariff values, inactive flags, accounts and shipment histories when rerun. These are invented demonstration prices, not actual freight quotes. Road example hubs represent cities rather than contracted collection depots.
+The migration adds `booking_rates`, `shipment_orders` and `simulated_payments`. It does not reset existing shipments. The global network seeder adds Indonesian city and port references across major island groups alongside worldwide ports and airports. The optional rate command adds ten example corridors. Both preserve existing rates, accounts and shipment histories when rerun. Generated prices are distance-based estimates, not carrier quotes. City hubs represent approximate city centers rather than contracted collection depots.
 
 No API key, payment-provider account or additional gateway dependency is required. Standard hosting and database costs are separate. The Wasmer preparation script includes the new application code, migrations and command; its owner must rebuild the package and run migrations separately before using the new pages. This task does not publish anything.
 
 ## Customer flow
 
 1. Open **Orders & payments** in the workspace, then **Book a shipment**.
-2. Select an available route and enter one consignment's weight, outer dimensions, collection/delivery contacts and addresses. Addresses must belong to the route cities; staff must verify serviceability. Multiple parcels, dangerous goods, insurance and customs processing are outside this demonstration.
+2. Select origin, destination and transport mode, then enter one consignment's weight, outer dimensions, collection/delivery contacts and addresses. Sea mode requires ports at both ends; land mode is limited to one country. Addresses must belong to the selected cities; staff must verify serviceability. Multiple parcels, dangerous goods, insurance and customs processing are outside this demonstration.
 3. Choose optional packing and calculate the quote. The server calculates volumetric kilograms as `length × width × height / divisor`, takes the greater of actual and volumetric weight and rounds up to a whole kilogram. Total IDR is `base charge + billable kg × per-kg charge + optional packing`.
 4. Review the breakdown and create an order. A quote expires after 30 minutes; recalculating replaces the previous quote in that session. Editing the form disables its old confirmation button. The server rejects expired/replaced quotes and tariff changes regardless of browser behavior.
 5. Choose QRIS, virtual account, card or crypto and select **Confirm payment**. Each method records the order amount internally. No bank details, wallet connection or transfer is needed. After the payment deadline, create a new booking.
@@ -30,7 +31,7 @@ The quote, order and payment total are calculated on the server. Posted prices, 
 
 Operators and administrators can inspect bookings, contact details, saved prices and payment history. After a successful test payment they assign an active carrier and UTC departure/arrival schedule. This creates exactly one operational shipment in `CREATED`, using the existing shipment service, initial tracking event, customer notification and audit trail. Existing operational status-transition rules still apply.
 
-Administrators can add test tariffs and activate/deactivate them under **Booking tariffs**. Operators can inspect tariffs but cannot change them. New tariffs must use active hubs and have different origin/destination locations. The selected mode and route need administrative review: the demonstration does not validate road connectivity, carrier schedules or customs eligibility. Unlisted routes cannot be booked automatically. Stored order prices stay unchanged when a rate is disabled or a replacement rate is added.
+Administrators can add tariffs and activate/deactivate them under **Booking tariffs**. Operators can inspect tariffs but cannot change them. Active administrator tariffs take precedence; otherwise a distance-based estimate is calculated and saved for the selected pair and mode. The quote marks domestic, Indonesian export/import or other cross-border movement. The mode and route need staff review: the application does not validate road connectivity, carrier schedules, customs eligibility or actual service coverage. Stored order prices stay unchanged when a rate is disabled or a replacement rate is added.
 
 ## Interface and boundaries
 

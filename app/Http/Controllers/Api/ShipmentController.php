@@ -205,6 +205,57 @@ class ShipmentController extends Controller
         ]]);
     }
 
+    public function routeConditions(Request $request, int $shipment): JsonResponse
+    {
+        $record = $this->findVisibleShipment($request, $shipment);
+        Gate::authorize('view', $record);
+        $record->load(['origin', 'destination']);
+        $latest = $record->trackingEvents()->with('location')->orderByDesc('occurred_at')->orderByDesc('id')
+            ->get()->first(fn ($event) => ($event->latitude ?? $event->location?->latitude) !== null
+                && ($event->longitude ?? $event->location?->longitude) !== null);
+        $position = $latest?->location ?? $record->origin;
+        $latitude = (float) ($latest->latitude ?? $position->latitude);
+        $longitude = (float) ($latest->longitude ?? $position->longitude);
+        $current = $this->weatherService->current($latitude, $longitude);
+        if ($current === null) return response()->json([
+            'message' => 'Route weather data is temporarily unavailable.', 'code' => 'EXTERNAL_API_UNAVAILABLE',
+        ], 503);
+
+        $destinationWeather = $this->weatherService->current((float) $record->destination->latitude,
+            (float) $record->destination->longitude);
+        $classify = static function (array $weather): string {
+            $gust = $weather['wind_gust_kmh'] ?? $weather['wind_speed_kmh'];
+            return in_array($weather['weather_code'], [95, 96, 99], true) || $gust >= 75 || $weather['precipitation_mm'] >= 20
+                ? 'HIGH' : ($gust >= 45 || $weather['precipitation_mm'] >= 8 ? 'ELEVATED' : 'LOW');
+        };
+        $levels = ['LOW' => 0, 'ELEVATED' => 1, 'HIGH' => 2];
+        $risk = $classify($current);
+        $destinationRisk = $destinationWeather ? $classify($destinationWeather) : null;
+        if ($destinationRisk && $levels[$destinationRisk] > $levels[$risk]) $risk = $destinationRisk;
+        $marine = null;
+        if ($record->transport_mode === 'SEA') {
+            $route = $record->mapRoute();
+            $midpoint = $route[(int) floor(count($route) / 2)] ?? null;
+            if (is_array($midpoint) && isset($midpoint[0], $midpoint[1])) {
+                $marine = $this->weatherService->marine((float) $midpoint[0], (float) $midpoint[1]);
+                if (($marine['wave_height_m'] ?? 0) >= 4) $risk = 'HIGH';
+                elseif (($marine['wave_height_m'] ?? 0) >= 2.5 && $risk === 'LOW') $risk = 'ELEVATED';
+            }
+        }
+
+        return response()->json(['data' => [
+            'shipment_id' => $record->id,
+            'risk' => $risk,
+            'weather' => $current,
+            'destination_weather' => $destinationWeather,
+            'destination_risk' => $destinationRisk,
+            'marine' => $marine,
+            'position' => ['latitude' => $latitude, 'longitude' => $longitude,
+                'recorded_at' => $latest?->occurred_at?->toISOString(), 'source' => $latest ? 'tracking_event' : 'origin'],
+            'disclaimer' => 'Weather model conditions near a recorded point; not live vehicle GPS, a storm alert, or an operational delay.',
+        ]]);
+    }
+
     public function storeTrackingEvent(Request $request, int $shipment): JsonResponse
     {
         $record = $this->findVisibleShipment($request, $shipment);

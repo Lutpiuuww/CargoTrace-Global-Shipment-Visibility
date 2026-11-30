@@ -4,7 +4,8 @@
 <div class="booking-heading"><div><p class="booking-eyebrow">CargoTrace / Order details</p><h1>Order details</h1><p class="booking-reference">{{ $order->number }}</p></div><span class="booking-status {{ $order->paymentLabel() === 'PAID' ? 'is-paid' : '' }}">{{ $order->paymentLabel() === 'PAID' ? 'Paid' : ucfirst(strtolower($order->paymentLabel())) }}</span></div>
 <div class="booking-columns">
 <div class="booking-stack">
-<section class="booking-panel"><h2>Consignment</h2><p class="booking-route">{{ $order->details['cargo'] }}</p><p>{{ $order->details['weight_kg'] }} kg · {{ $order->details['length_cm'] }} × {{ $order->details['width_cm'] }} × {{ $order->details['height_cm'] }} cm</p>
+<section class="booking-panel"><h2>Consignment</h2><p class="booking-route">{{ $order->details['cargo'] }}</p><p>@if(isset($order->quote['direction'])){{ str_replace('_', ' ', $order->quote['direction']) }} · @endif{{ $order->quote['route'] }}</p><p>{{ $order->details['weight_kg'] }} kg · {{ $order->details['length_cm'] }} × {{ $order->details['width_cm'] }} × {{ $order->details['height_cm'] }} cm</p>
+@if($order->quote['customs_required'] ?? false)<p class="booking-help">Cross-border documents and customs clearance must be confirmed before dispatch. Duties are not included in this quote.</p>@endif
 <dl class="booking-contacts"><div><dt>Collection</dt><dd>{{ $order->details['sender_name'] }}<br>{{ $order->details['sender_phone'] }}<br>{{ $order->details['pickup_address'] }}</dd></div><div><dt>Delivery</dt><dd>{{ $order->details['recipient_name'] }}<br>{{ $order->details['recipient_phone'] }}<br>{{ $order->details['delivery_address'] }}</dd></div></dl>
 </section>
 @if($order->shipment_id)

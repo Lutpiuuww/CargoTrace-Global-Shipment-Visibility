@@ -52,6 +52,32 @@ class BookingTest extends TestCase
         return ['idempotency_key' => (string) Str::uuid(), 'method' => 'VIRTUAL_ACCOUNT', 'outcome' => $outcome];
     }
 
+    public function test_customer_can_quote_import_export_and_domestic_routes_without_a_prelisted_tariff(): void
+    {
+        $jakarta = Location::factory()->create(['name' => 'Jakarta city logistics hub', 'city' => 'Jakarta',
+            'country' => 'Indonesia', 'country_code' => 'ID', 'latitude' => -6.2088, 'longitude' => 106.8456]);
+        $tokyo = Location::factory()->create(['name' => 'Tokyo city logistics hub', 'city' => 'Tokyo',
+            'country' => 'Japan', 'country_code' => 'JP', 'latitude' => 35.68, 'longitude' => 139.69]);
+        $surabaya = Location::factory()->create(['name' => 'Surabaya city logistics hub', 'city' => 'Surabaya',
+            'country' => 'Indonesia', 'country_code' => 'ID', 'latitude' => -7.26, 'longitude' => 112.75]);
+
+        $this->actingAs($this->customer);
+        foreach ([[$jakarta, $tokyo, 'EXPORT'], [$tokyo, $jakarta, 'IMPORT'],
+            [$jakarta, $surabaya, 'DOMESTIC']] as [$origin, $destination, $direction]) {
+            $payload = $this->payload(['booking_rate_id' => null, 'origin_location_id' => $origin->id,
+                'destination_location_id' => $destination->id, 'transport_mode' => 'AIR']);
+            $this->post('/orders/quote', $payload)->assertRedirect();
+            $this->assertSame($direction, session('booking_quote.quote.direction'));
+            $this->assertGreaterThan(0, session('booking_quote.quote.total_idr'));
+        }
+        $this->post('/orders/quote', $this->payload(['booking_rate_id' => null,
+            'origin_location_id' => $tokyo->id, 'destination_location_id' => $jakarta->id,
+            'transport_mode' => 'LAND']))->assertSessionHasErrors('transport_mode');
+        $this->post('/orders/quote', $this->payload(['booking_rate_id' => null,
+            'origin_location_id' => $jakarta->id, 'destination_location_id' => $tokyo->id,
+            'transport_mode' => 'SEA']))->assertSessionHasErrors('transport_mode');
+    }
+
     public function test_checkout_methods_are_recorded_and_filterable_by_administrators(): void
     {
         $admin = User::factory()->create(['role' => UserRole::ADMINISTRATOR, 'is_active' => true]);

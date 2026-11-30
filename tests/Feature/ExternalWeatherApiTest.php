@@ -53,6 +53,42 @@ class ExternalWeatherApiTest extends TestCase
         }
     }
 
+    public function test_route_conditions_flag_storm_risk_without_claiming_live_vehicle_position(): void
+    {
+        $owner = User::factory()->create();
+        $shipment = Shipment::factory()->create(['customer_id' => $owner->id, 'transport_mode' => 'AIR']);
+        Http::preventStrayRequests();
+        Http::fake(['api.open-meteo.com/*' => Http::response(['current' => [
+            'time' => '2026-11-29T12:00', 'temperature_2m' => 27,
+            'precipitation' => 21, 'wind_speed_10m' => 35, 'wind_gusts_10m' => 82, 'weather_code' => 95,
+        ]])]);
+        Sanctum::actingAs($owner);
+        $this->getJson("/api/shipments/{$shipment->id}/route-conditions")
+            ->assertOk()->assertJsonPath('data.risk', 'HIGH')
+            ->assertJsonPath('data.position.source', 'origin')
+            ->assertJsonPath('data.weather.wind_gust_kmh', 82);
+    }
+
+    public function test_sea_route_conditions_include_modelled_waves_when_available(): void
+    {
+        $owner = User::factory()->create();
+        $shipment = Shipment::factory()->create(['customer_id' => $owner->id, 'transport_mode' => 'SEA']);
+        Http::preventStrayRequests();
+        Http::fake([
+            'marine-api.open-meteo.com/*' => Http::response(['current' => [
+                'time' => '2026-11-29T12:00', 'wave_height' => 4.2,
+            ]]),
+            'api.open-meteo.com/*' => Http::response(['current' => [
+                'time' => '2026-11-29T12:00', 'temperature_2m' => 27,
+                'precipitation' => 0, 'wind_speed_10m' => 10, 'weather_code' => 1,
+            ]]),
+        ]);
+        Sanctum::actingAs($owner);
+        $this->getJson("/api/shipments/{$shipment->id}/route-conditions")
+            ->assertOk()->assertJsonPath('data.risk', 'HIGH')
+            ->assertJsonPath('data.marine.wave_height_m', 4.2);
+    }
+
     public function test_api_error_contract_and_filter_allowlist(): void
     {
         $this->getJson('/api/shipments')->assertUnauthorized()->assertJsonPath('code', 'UNAUTHENTICATED');
