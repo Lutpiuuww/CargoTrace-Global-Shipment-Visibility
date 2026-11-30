@@ -21,8 +21,8 @@ class DemoTransportSeeder extends Seeder
         DB::transaction(function () use ($customers, $actor): void {
             $now = CarbonImmutable::now('UTC');
 
-            // Clean previous demo data for idempotent re-seeding
-            DB::table('shipments')->where('is_demo', true)->delete();
+            // Replace only the legacy transport examples; keep other illustrative and user data.
+            DB::table('shipments')->where('shipment_number', 'like', 'CT-DEMO-%')->delete();
 
             $places = [
                 // Aceh & Sumatra Utara Infrastructure (Universitas Malikussaleh / Lhokseumawe & Medan hub)

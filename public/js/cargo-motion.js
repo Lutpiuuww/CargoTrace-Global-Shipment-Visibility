@@ -3,12 +3,14 @@
     const rad = Math.PI / 180;
     const clamp = value => Math.max(0, Math.min(1, Number(value) || 0));
     const vector = ([lat, lon]) => [Math.cos(lat * rad) * Math.cos(lon * rad), Math.sin(lat * rad), -Math.cos(lat * rad) * Math.sin(lon * rad)];
-    function plan(points, mode) {
+    function plan(points, mode, speedOverride = null) {
         const route = (points || []).filter(p => Array.isArray(p) && p[0] != null && p[1] != null && Number.isFinite(+p[0]) && Number.isFinite(+p[1]) && Math.abs(+p[0]) <= 90 && Math.abs(+p[1]) <= 180).map(p => [+p[0], +p[1]]);
         const units = route.map(vector);
         const lengths = units.slice(1).map((v, i) => Math.acos(Math.max(-1, Math.min(1, v.reduce((sum, n, axis) => sum + n * units[i][axis], 0)))));
         const angle = lengths.reduce((sum, n) => sum + n, 0);
-        const speedKmh = {AIR:780, SEA:32, LAND:65}[mode] || 0;
+        const requestedSpeed = Number(speedOverride);
+        const speedKmh = speedOverride != null && Number.isFinite(requestedSpeed) && requestedSpeed > 0 && requestedSpeed < 2000
+            ? requestedSpeed : ({AIR:780, SEA:32, LAND:65}[mode] || 0);
         // One shared illustrative clock: 120 real-world seconds per display second.
         const duration = speedKmh && angle > 1e-9 ? Math.max(120000, angle * 6371 / speedKmh * 3600000 / 120) : Infinity;
         return {route, units, lengths, angle, distanceKm:angle * 6371, speedKmh, duration};

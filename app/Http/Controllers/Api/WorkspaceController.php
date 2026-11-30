@@ -104,6 +104,11 @@ class WorkspaceController extends Controller
 
                 $totalDeclaredValue = (float) $shipment->items->sum('declared_value');
                 $firstItem = $shipment->items->first();
+                $departure = $shipment->expected_departure_at?->getTimestamp();
+                $arrival = $shipment->expected_arrival_at?->getTimestamp();
+                $illustrativeProgress = $shipment->is_demo && $shipment->status->value === 'IN_TRANSIT'
+                    && $departure !== null && $arrival !== null && $arrival > $departure
+                    ? max(0, min(0.95, (time() - $departure) / ($arrival - $departure))) : null;
 
                 return [
                     'id' => $shipment->id,
@@ -113,6 +118,7 @@ class WorkspaceController extends Controller
                     'cargo_type' => $shipment->cargo_type,
                     'transport_mode' => $shipment->transport_mode,
                     'is_demo' => (bool) $shipment->is_demo,
+                    'illustrative_progress' => $illustrativeProgress,
                     'planned_route_points' => $shipment->mapRoute(),
                     'demo_route_points' => $shipment->is_demo ? $shipment->demo_route_points : null,
                     'origin' => $shipment->origin?->name,

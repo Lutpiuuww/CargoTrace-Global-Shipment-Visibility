@@ -41,7 +41,7 @@ export function mountTrackingGlobe(canvas, { shipments, select, status }) {
             const id=String(shipment.id), coordinate=[shipment.latitude,shipment.longitude];
             const route=(shipment.planned_route_points ?? shipment.demo_route_points ?? []).filter(validCoordinate);
             if(!validCoordinate(coordinate)&&!route.length)continue;
-            const signature=JSON.stringify([shipment.transport_mode,route,shipment.latest_event_at,shipment.status,coordinate]);
+            const signature=JSON.stringify([shipment.transport_mode,route,shipment.latest_event_at,shipment.status,coordinate,shipment.illustrative_progress,shipment.speed_kmh]);
             const old=records.get(id);if(old?.signature===signature){old.shipment=shipment;continue;}
             if(old){disposeObject(old.model);disposeObject(old.line);}
             const model=vehicle(shipment.transport_mode), line=new THREE.Group();world.add(model,line);
@@ -50,7 +50,9 @@ export function mountTrackingGlobe(canvas, { shipments, select, status }) {
                 for(let i=0;i<=160;i++)points.push(new THREE.Vector3(...unitPosition(interpolateRoute(route,i/160))).multiplyScalar(1.006+(shipment.transport_mode==='AIR'?.055*Math.sin(Math.PI*i/160):0)));
                 line.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:palette[shipment.transport_mode]||palette.OTHER,transparent:true,opacity:.24})));
             }
-            records.set(id,{shipment,model,line,route,journey:CargoMotion.plan(route,shipment.transport_mode),signature,progress:nearestProgress(route,coordinate),coordinate:shipment.status==='DELIVERED'&&route.length?route.at(-1):validCoordinate(coordinate)?coordinate:route[0]});
+            const progress=shipment.is_demo&&shipment.status==='IN_TRANSIT'&&shipment.illustrative_progress!=null&&Number.isFinite(Number(shipment.illustrative_progress))
+                ? Math.max(0,Math.min(.95,Number(shipment.illustrative_progress))) : nearestProgress(route,coordinate);
+            records.set(id,{shipment,model,line,route,journey:CargoMotion.plan(route,shipment.transport_mode,shipment.speed_kmh),signature,progress,coordinate:shipment.status==='DELIVERED'&&route.length?route.at(-1):validCoordinate(coordinate)?coordinate:route[0]});
         }
         filter(mode,search);
     }

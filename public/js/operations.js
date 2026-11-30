@@ -893,16 +893,21 @@ function initializeOperationsMap(shipments) {
                 ? points.filter(validPoint).map(point => [Number(point[0]), Number(point[1])])
                 : [];
             const hasRoute = modeNames[shipment.transport_mode] && route.length >= 2;
-            const journey = hasRoute ? CargoMotion.plan(route, mode) : null;
+            const journey = hasRoute ? CargoMotion.plan(route, mode, shipment.speed_kmh) : null;
 
             if (!hasRoute && (shipment.latitude === null || shipment.longitude === null || !Number.isFinite(Number(shipment.latitude)) || !Number.isFinite(Number(shipment.longitude)))) {
                 continue;
             }
 
-            const initialPos = { latLng: shipment.status === 'DELIVERED' && hasRoute ? route.at(-1) : validPoint([shipment.latitude, shipment.longitude]) ? [Number(shipment.latitude), Number(shipment.longitude)] : route[0], heading: 0 };
+            const illustrativeProgress = shipment.is_demo && shipment.status === 'IN_TRANSIT'
+                && shipment.illustrative_progress != null && Number.isFinite(Number(shipment.illustrative_progress))
+                ? Math.max(0, Math.min(.95, Number(shipment.illustrative_progress))) : null;
+            const illustrativePosition = hasRoute && illustrativeProgress !== null
+                ? CargoMotion.position(journey, illustrativeProgress) : null;
+            const initialPos = illustrativePosition || { latLng: shipment.status === 'DELIVERED' && hasRoute ? route.at(-1) : validPoint([shipment.latitude, shipment.longitude]) ? [Number(shipment.latitude), Number(shipment.longitude)] : route[0], heading: 0 };
 
             const marker = L.marker(initialPos.latLng, {
-                icon: modeNames[shipment.transport_mode] ? vehiclePin(shipment.transport_mode) : normalPin(shipment.is_delayed),
+                icon: modeNames[shipment.transport_mode] ? vehiclePin(shipment.transport_mode, initialPos.heading) : normalPin(shipment.is_delayed),
                 title: displayText(shipment.number) + ' · ' + (shipment.vehicle_name || modeNames[shipment.transport_mode] || 'Mode not recorded')
             });
 
@@ -946,8 +951,8 @@ function initializeOperationsMap(shipments) {
                 }
 
                 if (shipment.status === 'IN_TRANSIT') {
-                    let nearest = 0, bestDistance = Infinity;
-                    for (let index = 0; index <= 80; index++) {
+                    let nearest = illustrativeProgress ?? 0, bestDistance = Infinity;
+                    if (illustrativeProgress === null) for (let index = 0; index <= 80; index++) {
                         const point = CargoMotion.position(journey, index / 80);
                         const distance = L.latLng(point.latLng).distanceTo(L.latLng(initialPos.latLng));
                         if (distance < bestDistance) { bestDistance = distance; nearest = index / 80; }
