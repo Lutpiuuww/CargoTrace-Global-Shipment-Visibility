@@ -1,4 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const mapBaseSource=fs.readFileSync(require('node:path').resolve(__dirname,'../resources/js/map-base.js'),'utf8');
+assert.match(mapBaseSource,/renderWorldCopies:\s*true/);
+assert.match(mapBaseSource,/noWrap:\s*false/);
 let nextFrame, reduced=false;
 const mapElement={};
 const source={textContent:''};

@@ -10,13 +10,13 @@ const imageryAttribution = '<a href="https://cloudless.eox.at" target="_blank" r
 window.CargoMapBase = {
     addTo(map) {
         if (document.createElement('canvas').getContext('webgl2')) {
-            return maplibreGL({ style: '/maps/cargotrace.json', renderWorldCopies: false }).addTo(map);
+            return maplibreGL({ style: '/maps/cargotrace.json', renderWorldCopies: true }).addTo(map);
         }
 
         return L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg', {
             maxZoom: 19,
             maxNativeZoom: 14,
-            noWrap: true,
+            noWrap: false,
             attribution: imageryAttribution,
         }).addTo(map);
     },
