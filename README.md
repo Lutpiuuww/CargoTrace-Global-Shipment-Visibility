@@ -4,7 +4,7 @@ Source repository: [Lutpiuuww/CargoTrace-Global-Shipment-Visibility](https://git
 
 Live presentation site: [cargotrace-lutpiuuww.alwaysdata.net](https://cargotrace-lutpiuuww.alwaysdata.net). Existing users sign in with their own credentials; no passwords are published here. The [alwaysdata deployment guide](docs/deploy-alwaysdata.md#4-automatic-deployment-after-each-push) covers the GitHub Actions workflow that updates the site after each push to `main` once its SSH secrets are configured.
 
-[Local installation](#local-installation--setup-guide) · [Free class-demo hosting](docs/deploy-alwaysdata.md) · [Laravel Cloud deployment](docs/deploy-laravel-cloud.md) · [REST API](#rest-api-reference)
+[Local installation](#local-installation--setup-guide) · [Docker setup](#docker-local-setup) · [Free class-demo hosting](docs/deploy-alwaysdata.md) · [Laravel Cloud deployment](docs/deploy-laravel-cloud.md) · [REST API](#rest-api-reference)
 
 ![Laravel](https://img.shields.io/badge/Laravel-13.x-FF2D20?style=for-the-badge&logo=laravel)
 ![PHP](https://img.shields.io/badge/PHP-8.3+-777BB4?style=for-the-badge&logo=php)
@@ -317,6 +317,35 @@ Coverage highlights:
 ---
 
 ## Local Installation & Setup Guide
+
+### Docker local setup
+
+Docker Compose runs the Laravel app and MySQL together. The image builds the Vite and map assets, so PHP, Composer, Node.js and MySQL are not required on the host. Docker Desktop or another running Docker Engine is required. This setup uses a separate Docker database and does not import your existing local or hosted data.
+
+From the repository root in PowerShell:
+
+```powershell
+Copy-Item .env.docker.example .env.docker
+docker run --rm php:8.3-cli-bookworm php -r "echo base64_encode(random_bytes(32));"
+```
+
+Open `.env.docker`. Set `APP_KEY` to `base64:` followed by the generated output. Replace `DB_PASSWORD` and `MYSQL_ROOT_PASSWORD` with two different long passwords. Keep this file private and keep `APP_KEY` unchanged after creating accounts. Then start the stack:
+
+```powershell
+docker compose --env-file .env.docker up --build -d
+docker compose --env-file .env.docker ps
+docker compose --env-file .env.docker exec app php artisan db:seed --class=GlobalNetworkSeeder
+docker compose --env-file .env.docker exec app php artisan cargotrace:create-admin
+```
+
+Open `http://localhost:8000`. The app waits for MySQL to become healthy and applies pending migrations on startup. The network seeder is safe to rerun; the administrator command prompts for your own email and password. Optional sample shipments require the separate seeding steps below and should be used only with disposable data.
+
+```powershell
+docker compose --env-file .env.docker logs -f app
+docker compose --env-file .env.docker down
+```
+
+`down` keeps the named MySQL and app-storage volumes. Rebuild with `up --build -d` after changing source files. This Compose file is for local use; it does not change the existing alwaysdata GitHub deployment workflow. The Docker setup does not provide live carrier GPS, AIS or ADS-B tracking.
 
 ### System Requirements
 - **Git**: available in your terminal to clone the repository
