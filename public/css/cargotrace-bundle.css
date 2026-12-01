@@ -2294,7 +2294,8 @@ html { color-scheme:light; }
 .advanced-filters { flex-basis:100%; border-block:1px solid #d8e4e3; padding:12px 0; }
 .advanced-filters summary { cursor:pointer; font-weight:600; min-height:32px; }
 .advanced-filters .form-grid { margin-block:12px; }
-.horizontal-workspace.mega-workspace .sidebar .nav { overflow:visible; flex-wrap:wrap; }
+.horizontal-workspace.mega-workspace .sidebar .nav { overflow:visible; flex-wrap:nowrap; }
+.mega-workspace .sidebar .nav-primary { display:flex; flex:1; min-width:0; align-items:center; gap:8px; }
 .nav-more { position:relative; margin-left:auto; color:#fff; }
 .nav-more > summary { cursor:pointer; list-style:none; padding:11px 16px; min-height:46px; font-size:.9rem; }
 .nav-more > summary::after { content:'+'; margin-left:10px; }
