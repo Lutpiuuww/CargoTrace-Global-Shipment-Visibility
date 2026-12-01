@@ -107,3 +107,25 @@ body { line-height:1.55; }
  .mega-workspace .journey-stages .current { animation:stage-appear .3s ease-out; }
  @keyframes stage-appear { from{opacity:.4;transform:translateY(5px)}to{opacity:1;transform:none} }
 }
+@media(max-width:760px) {
+ .horizontal-workspace.mega-workspace .sidebar .nav {
+   display:flex; flex-wrap:nowrap; align-items:stretch; gap:4px;
+   min-height:54px; padding:5px 12px; overflow:visible;
+ }
+ .mega-workspace .sidebar .nav-primary {
+   display:flex; flex:1; min-width:0; gap:4px;
+   overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
+   scroll-snap-type:x proximity;
+ }
+ .mega-workspace .sidebar .nav-primary::-webkit-scrollbar { display:none; }
+ .mega-workspace .sidebar .nav-primary .nav-item {
+   flex:none; min-height:44px; padding:9px 12px;
+   white-space:nowrap; font-size:.82rem;
+ }
+ .mega-workspace .sidebar .nav-more { flex:none; margin-left:0; z-index:2; }
+ .mega-workspace .sidebar .nav-more > summary {
+   display:flex; align-items:center; min-height:44px;
+   padding:9px 10px; white-space:nowrap; font-size:.82rem;
+ }
+ .mega-workspace .sidebar .nav-more-menu { top:calc(100% + 5px); }
+}

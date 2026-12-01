@@ -30,6 +30,14 @@
         document.addEventListener('keydown', event => { if(event.key==='Escape' && more.open) {more.open=false;label.focus();} });
         document.addEventListener('click', event => {if(!more.contains(event.target))more.open=false;});
     }
+    if (navigation) {
+        const primaryNavigation = document.createElement('div');
+        primaryNavigation.className = 'nav-primary';
+        for (const item of [...navigation.children]) {
+            if (!item.classList.contains('nav-more')) primaryNavigation.append(item);
+        }
+        navigation.prepend(primaryNavigation);
+    }
     content.addEventListener('click', event => { if(event.target.closest('[data-reset-filters]')) { state.filters={}; state.page=1; render(); } });
     const originalRender = render;
     render = async function () {

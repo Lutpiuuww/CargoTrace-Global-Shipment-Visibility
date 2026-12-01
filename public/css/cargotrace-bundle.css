@@ -771,6 +771,10 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
   object-fit: cover;
   background: #dcebed;
 }
+.customer-journey-media video[data-journey] {
+  pointer-events: none;
+  user-select: none;
+}
 
 /* Customer Active Shipments Showcase Panel */
 .customer-showcase-panel {
@@ -2381,6 +2385,28 @@ body { line-height:1.55; }
  .mega-workspace .journey-stages .current { animation:stage-appear .3s ease-out; }
  @keyframes stage-appear { from{opacity:.4;transform:translateY(5px)}to{opacity:1;transform:none} }
 }
+@media(max-width:760px) {
+ .horizontal-workspace.mega-workspace .sidebar .nav {
+   display:flex; flex-wrap:nowrap; align-items:stretch; gap:4px;
+   min-height:54px; padding:5px 12px; overflow:visible;
+ }
+ .mega-workspace .sidebar .nav-primary {
+   display:flex; flex:1; min-width:0; gap:4px;
+   overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
+   scroll-snap-type:x proximity;
+ }
+ .mega-workspace .sidebar .nav-primary::-webkit-scrollbar { display:none; }
+ .mega-workspace .sidebar .nav-primary .nav-item {
+   flex:none; min-height:44px; padding:9px 12px;
+   white-space:nowrap; font-size:.82rem;
+ }
+ .mega-workspace .sidebar .nav-more { flex:none; margin-left:0; z-index:2; }
+ .mega-workspace .sidebar .nav-more > summary {
+   display:flex; align-items:center; min-height:44px;
+   padding:9px 10px; white-space:nowrap; font-size:.82rem;
+ }
+ .mega-workspace .sidebar .nav-more-menu { top:calc(100% + 5px); }
+}
 
 /* Source: premium-experience.css */
 /* Teal identifies route selection; peach is reserved for the comparison series. */
@@ -2526,8 +2552,3 @@ body { line-height:1.55; }
 .cargo-assistant.is-dragging .assistant-launcher img{transform:none;transition:none}
 @media(max-width:600px){.cargo-assistant .assistant-panel{width:calc(100vw - 28px);max-width:calc(100vw - 28px);inset:auto}}
 @media(prefers-reduced-motion:reduce){.assistant-launcher img{transition:none}.assistant-launcher:hover img{transform:none}}
-.mega-workspace .customer-journey-media video[data-journey] {
-  object-fit: cover;
-  pointer-events: none;
-  user-select: none;
-}
