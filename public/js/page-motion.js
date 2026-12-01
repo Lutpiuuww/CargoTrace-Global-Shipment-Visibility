@@ -4,6 +4,7 @@
     if (!gsap || !ScrollTrigger || !Motion?.animate || !Lenis) return;
     gsap.registerPlugin(ScrollTrigger);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const compact = matchMedia('(max-width: 900px), (hover: none) and (pointer: coarse)');
     const card = '.panel,.booking-panel,.login-panel,.chart-panel,.summary-card,.kpi-card,.metric,.client-stat,.ops-map-card,.customer-journey-panel,.customer-showcase-panel,.client-updates,.client-guide,.booking-order-row,.insight-panel';
     const heading = 'h1,h2,h3,h4,h5,h6';
     const selector = heading + ',' + card;
@@ -11,15 +12,19 @@
     let stop;
 
     function start() {
-        const lenis = new Lenis({
-            autoRaf: false, smoothWheel: true, syncTouch: false, lerp: .17,
-            allowNestedScroll: true,
-            prevent: el => el.matches(nativeScroll) || document.body.inert ||
-                getComputedStyle(document.body).overflowY === 'hidden'
-        });
-        const tick = seconds => lenis.raf(seconds * 1000);
-        lenis.on('scroll', ScrollTrigger.update);
-        gsap.ticker.add(tick);
+        let lenis = null;
+        let tick = null;
+        if (!compact.matches) {
+            lenis = new Lenis({
+                autoRaf: false, smoothWheel: true, syncTouch: false, lerp: .17,
+                allowNestedScroll: true,
+                prevent: el => el.matches(nativeScroll) || document.body.inert ||
+                    getComputedStyle(document.body).overflowY === 'hidden'
+            });
+            tick = seconds => lenis.raf(seconds * 1000);
+            lenis.on('scroll', ScrollTrigger.update);
+            gsap.ticker.add(tick);
+        }
 
         const records = new Map();
         const activeTitles = new Set();
@@ -75,6 +80,7 @@
         });
         function track(el) {
             if (!el.isConnected || records.has(el) || el.closest('.leaflet-pane,.page-skeleton')) return;
+            if (compact.matches && el.matches(heading) && !el.matches('h1,h2')) return;
             const record = {};
             records.set(el, record);
             if (el.matches(heading)) {
@@ -83,7 +89,7 @@
                 }});
             } else {
                 cards.observe(el);
-                if (!el.matches('.ops-map-card') && !el.querySelector('.leaflet-container,canvas,video')) {
+                if (!compact.matches && !el.matches('.ops-map-card') && !el.querySelector('.leaflet-container,canvas,video')) {
                     record.offHover = Motion.hover(el, () => {
                         const lift = Motion.animate(el, {y:-2}, {duration:.16});
                         record.hover = lift;
@@ -142,8 +148,8 @@
             cards.disconnect();
             finishTitles();
             records.forEach(release);
-            gsap.ticker.remove(tick);
-            lenis.destroy();
+            if (tick) gsap.ticker.remove(tick);
+            lenis?.destroy();
             document.removeEventListener('cargotrace:before-language-change', finishTitles);
         };
     }
@@ -156,4 +162,5 @@
         document.addEventListener('DOMContentLoaded', configure, {once:true});
     } else configure();
     reduced.addEventListener('change', configure);
+    compact.addEventListener('change', configure);
 })();

@@ -141,11 +141,6 @@
     function checkVisibleVideos() {
         activeVideos.forEach(video => { if (video.isConnected) syncPlayback(video, visibleRatio(video)); });
     }
-    let scrollCheckTimer;
-    window.addEventListener('scroll', () => {
-        clearTimeout(scrollCheckTimer);
-        scrollCheckTimer = setTimeout(checkVisibleVideos, 60);
-    }, { passive: true });
     function enhance() {
         requestAnimationFrame(fitIntro);
         activeVideos.forEach(video => { if (!video.isConnected) { pauseVideo(video); visibility.unobserve(video); activeVideos.delete(video); } });
