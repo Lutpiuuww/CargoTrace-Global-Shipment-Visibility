@@ -15,11 +15,80 @@
     const connection = navigator.connection;
     const constrained = connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || '');
 
+    function createEntryEarthPainter(canvas, image) {
+        const lowPower = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+        const compact = canvas.clientWidth < 400;
+        const maxSize = constrained ? 300 : compact ? (lowPower ? 340 : 380) : (lowPower ? 540 : 600);
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+        const size = Math.min(maxSize, Math.max(256, Math.ceil(canvas.clientWidth * pixelRatio)));
+        canvas.width = canvas.height = size;
+        const context = canvas.getContext('2d');
+        if (!context) return null;
+        const source = document.createElement('canvas');
+        source.width = image.naturalWidth;
+        source.height = image.naturalHeight;
+        const sourceContext = source.getContext('2d', { willReadFrequently: true });
+        if (!sourceContext) return null;
+        sourceContext.drawImage(image, 0, 0);
+        const pixels = sourceContext.getImageData(0, 0, source.width, source.height).data;
+        const frame = context.createImageData(size, size);
+        const output = frame.data;
+        const capacity = size * size;
+        const targetPositions = new Uint32Array(capacity);
+        const sourceColumns = new Float32Array(capacity);
+        const sourceRows = new Uint32Array(capacity);
+        const shading = new Float32Array(capacity);
+        let count = 0;
+        const centerLat = 0.18;
+        const centerLon = 1.18;
+        const sinLat = Math.sin(centerLat);
+        const cosLat = Math.cos(centerLat);
+        const radius = size / 2;
+        for (let y = 0; y < size; y++) {
+            const north = (radius - y - 0.5) / radius;
+            for (let x = 0; x < size; x++) {
+                const east = (x + 0.5 - radius) / radius;
+                const distance = east * east + north * north;
+                if (distance >= 1) continue;
+                const front = Math.sqrt(1 - distance);
+                const latitude = Math.asin(north * cosLat + front * sinLat);
+                const longitude = centerLon + Math.atan2(east, front * cosLat - north * sinLat);
+                const u = ((longitude / (2 * Math.PI) + 0.5) * source.width + source.width) % source.width;
+                const v = (0.5 - latitude / Math.PI) * source.height;
+                const light = Math.max(0.22, 0.54 + 0.46 * (-0.34 * east + 0.42 * north + 0.84 * front));
+                targetPositions[count] = (y * size + x) * 4;
+                sourceColumns[count] = u;
+                sourceRows[count] = Math.min(source.height - 1, Math.floor(v)) * source.width;
+                shading[count] = light;
+                count++;
+            }
+        }
+        return angle => {
+            const shift = angle * source.width / (2 * Math.PI);
+            for (let i = 0; i < count; i++) {
+                let column = sourceColumns[i] + shift;
+                if (column >= source.width) column -= source.width;
+                const firstColumn = Math.floor(column);
+                const blend = column - firstColumn;
+                const from = (sourceRows[i] + firstColumn) * 4;
+                const nextColumn = firstColumn + 1 === source.width ? 0 : firstColumn + 1;
+                const next = (sourceRows[i] + nextColumn) * 4;
+                const to = targetPositions[i];
+                const light = shading[i];
+                output[to] = (pixels[from] + (pixels[next] - pixels[from]) * blend) * light;
+                output[to + 1] = (pixels[from + 1] + (pixels[next + 1] - pixels[from + 1]) * blend) * light;
+                output[to + 2] = (pixels[from + 2] + (pixels[next + 2] - pixels[from + 2]) * blend) * light;
+                output[to + 3] = 255;
+            }
+            context.putImageData(frame, 0, 0);
+        };
+    }
+
     function opening() {
         if (document.body.classList.contains('login-body')) {
             try { sessionStorage.removeItem('cargotrace-entry-v2'); } catch (_) { /* Storage may be disabled. */ }
         }
-        if (!document.getElementById('shell') || reducedMotion.matches || constrained) return;
+        if (!document.getElementById('shell') || reducedMotion.matches) return;
         let seen = false;
         try { seen = sessionStorage.getItem('cargotrace-entry-v2') === 'seen'; } catch (_) { /* Storage may be disabled. */ }
         if (seen) return;
@@ -28,23 +97,62 @@
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-modal', 'true');
         overlay.setAttribute('aria-label', 'Entering CargoTrace');
-        overlay.innerHTML = '<canvas aria-hidden="true"></canvas><div class="globe-entry-copy"><span>CargoTrace</span><p>Every shipment, connected.</p></div><button type="button" class="entry-skip">Skip introduction</button>';
+        overlay.innerHTML = `<div class="globe-entry-earth" aria-hidden="true">
+            <svg class="entry-wireframe" viewBox="0 0 600 600" focusable="false">
+                <circle cx="300" cy="300" r="297"/><ellipse cx="300" cy="300" rx="126" ry="297"/>
+                <ellipse cx="300" cy="300" rx="222" ry="297"/><path d="M17 300H583 M56 190Q300 276 544 190 M56 410Q300 324 544 410"/>
+            </svg><canvas></canvas>
+            <svg class="entry-routes" viewBox="0 0 600 600" focusable="false">
+                <path class="entry-route entry-route-air" d="M115 260 C195 160 355 145 487 242"/>
+                <path class="entry-route entry-route-sea" d="M120 410 C220 485 381 470 477 352"/>
+                <path class="entry-route entry-route-land" d="M218 313 C274 281 337 282 385 315"/>
+                <g class="entry-marker entry-marker-air"><circle r="14"/><path d="M-9 0H9M-2 0l-6-5M-2 0l-6 5M8 0l-4-2M8 0l-4 2"/><animateMotion dur="5.8s" repeatCount="indefinite" path="M115 260 C195 160 355 145 487 242"/></g>
+                <g class="entry-marker entry-marker-sea"><circle r="14"/><path d="M-10 0H10L7 6H-7ZM-4 0v-5H4v5"/><animateMotion dur="7s" repeatCount="indefinite" path="M120 410 C220 485 381 470 477 352"/></g>
+                <g class="entry-marker entry-marker-land"><circle r="14"/><path d="M-10-5H3v9H-10ZM3-2H8L10 1v3H3ZM-6 5h1M6 5h1"/><animateMotion dur="4.8s" repeatCount="indefinite" path="M218 313 C274 281 337 282 385 315"/></g>
+            </svg></div><div class="globe-entry-copy"><span>CargoTrace</span><p>Every shipment, connected.</p></div><button type="button" class="entry-skip">Skip introduction</button>`;
         document.body.append(overlay);
         const shell = document.getElementById('shell');
         const previousFocus = document.activeElement;
         shell.inert = true;
         document.body.classList.add('entry-active');
-        const canvas = overlay.querySelector('canvas');
-        let globe = null;
         let exitTimer;
         let timer;
+        let frameId = 0;
         let finished = false;
+        const earthImage = new Image();
+        earthImage.decoding = 'async';
+        earthImage.onload = () => {
+            if (finished) return;
+            const render = createEntryEarthPainter(overlay.querySelector('canvas'), earthImage);
+            if (!render) return;
+            render(0);
+            const canvas = overlay.querySelector('canvas');
+            canvas.classList.add('is-ready');
+            canvas.parentElement.classList.add('is-ready');
+            const started = performance.now();
+            let previousFrame = started;
+            let frameInterval = constrained ? 95 : 33;
+            const step = now => {
+                if (finished || document.hidden) return;
+                if (now - previousFrame >= frameInterval) {
+                    previousFrame = now;
+                    const progress = Math.min((now - started) / 2100, 1);
+                    const eased = progress * progress * (3 - 2 * progress);
+                    const beforeRender = performance.now();
+                    render(eased * .19);
+                    frameInterval = constrained ? 95 : Math.max(33, Math.min(70, (performance.now() - beforeRender) * 1.8));
+                }
+                if (now - started < 2100) frameId = requestAnimationFrame(step);
+            };
+            frameId = requestAnimationFrame(step);
+        };
+        earthImage.src = '/images/earth-surface.webp';
         const close = event => {
             if (finished) return;
             finished = true;
-            globe?.dispose();
             clearTimeout(exitTimer);
             clearTimeout(timer);
+            cancelAnimationFrame(frameId);
             shell.inert = false;
             overlay.remove();
             document.body.classList.remove('entry-active');
@@ -64,12 +172,9 @@
         reducedMotion.addEventListener('change', close);
         overlay.querySelector('button').onclick = close;
         overlay.querySelector('button').focus({ preventScroll: true });
-        timer = setTimeout(close, 3500);
-        import('/js/globe-scene.js?v=20261117-1').then(({ mountGlobe }) => {
-            if (finished) return;
-            globe = mountGlobe(canvas, { onComplete: close });
-            exitTimer = setTimeout(() => overlay.classList.add('is-exiting'), 2600);
-        }).catch(close);
+        const duration = constrained ? 1200 : 2400;
+        exitTimer = setTimeout(() => overlay.classList.add('is-exiting'), duration - 350);
+        timer = setTimeout(close, duration);
     }
 
     const initialized = new WeakSet();

@@ -23,6 +23,16 @@ The platform supports reference locations across Asia-Pacific, Europe, the Middl
 
 ## Key Capabilities & Features
 
+### Blue interface finish and login route motion (3 December 2026)
+
+The sign-in and registration hero includes a small moving route marker while the form is idle. Reduced-motion preferences hide this decorative animation. Brand-blue gradients now finish the light headings, panels, form borders and primary actions across the login, role workspaces and booking screens; body copy and status colors stay solid for legibility.
+
+### Lightweight globe introduction and journey sound (3 December 2026)
+
+The short entry animation projects the existing Earth image onto a softly rotating Canvas sphere, with lightweight SVG cargo route markers and a timed fade. Horizontal texture interpolation, eased rotation and screen-aware resolution sharpen the globe and smooth movement without downloading another asset. It no longer loads the Three.js renderer or 3D vehicle models for the introduction. Canvas updates are capped; lower-memory devices and data-saving or 2G connections use a smaller render, and the latter use a shorter introduction. A wireframe globe appears while the image loads. The interactive 3D tracking map remains separate.
+
+The 20-second journey film now has an original voice-free instrumental soundtrack with quiet road, sea and air accents. Its video stream is unchanged. The soundtrack can be rebuilt with `python tools/build-journey-sound.py` (requires NumPy, SciPy and FFmpeg). Browser autoplay rules may still start the film muted until the visitor interacts with the page.
+
 ### Pre-deployment audit (20 November 2026)
 
 Archived shipments retain usable booking history and test invoices without broken tracking links. Deployment checks include the core/booking schema and an active administrator; an unconfigured optional assistant does not block core readiness. The current backend suite passes **109 tests / 1,655 assertions**, including dynamic route quotes and weather risk checks. Earlier UI/motion/locale and production package checks are documented in the release audit.
@@ -33,9 +43,9 @@ Checkout offers QRIS, virtual account, card and crypto. Confirmation records an 
 
 Customer tracking shows unassigned bookings separately from operational shipments. A paid booking awaits staff scheduling. Both map views use the same approximate route and estimated progress for scheduled bookings in transit. Delivery places the marker at the destination. Recorded checkpoints remain available in shipment details.
 
-The sign-in, registration, booking and role workspaces share scroll-triggered heading reveals (GSAP 3.15.1 and ScrollTrigger), card entrances and hover feedback (Motion 14.14.0), and smooth wheel scrolling (Lenis 1.3.27). These browser distributions are served locally from `public/js/vendor`. Reduced-motion preferences use native scrolling and static content. Maps, nested scrolling areas and touch gestures retain their native controls.
+The sign-in, registration, booking and role workspaces share scroll-triggered heading reveals (GSAP 3.15.1 and ScrollTrigger) and card entrances (Motion 14.14.0). Desktop uses Motion hover feedback and Lenis 1.3.27 for smooth wheel scrolling; phone and touch layouts use native scrolling. These browser distributions are served locally from `public/js/vendor`. Reduced-motion preferences use native scrolling and static content. Maps and nested scrolling areas retain their native controls.
 
-The overview journey film loops as a noninteractive visual without video controls. Playback pauses when it leaves the viewport, the browser tab becomes inactive, or the user opens another page, then resumes when visible again. Browsers may block automatic sound until a user interaction; in that case the film plays muted and retries audio after interaction.
+The overview journey film loops as a noninteractive visual without video controls. Playback pauses when it leaves the viewport, the browser tab becomes inactive, or the user opens another page, then resumes when visible again. Its voice-free soundtrack replaces the source audio. Browsers may block automatic sound until a user interaction; in that case the film plays muted and retries audio after interaction.
 
 New customers can choose **Create account** on the sign-in page, register with their name, email and a password of at least 12 characters, and enter the customer portal immediately. Staff and administrator accounts remain administrator-managed.
 
@@ -53,7 +63,7 @@ Verification: **84 tests / 1,312 assertions**, production package build, local W
 
 ### Natural maps, motion and movable assistant (17 November 2026)
 
-Language changes no longer create a floating notice. The workspace uses a profile silhouette instead of a name initial. The entry globe retains Earth imagery with restrained atmospheric lighting, a gentle eased camera move and small shared cargo models instead of oversized introductory vehicles.
+Language changes no longer create a floating notice. The workspace uses a profile silhouette instead of a name initial. At this release, the entry globe used Earth imagery with restrained atmospheric lighting, a gentle eased camera move and small shared cargo models instead of oversized introductory vehicles. The current lightweight introduction is described above.
 
 The 2D global and shipment-detail maps now use one OSM-based vector style with deep blue water, natural land colors, and readable labels. OpenFreeMap serves the map data; provider attribution remains visible. The map-style selector has been removed. Ports, airports, and cargo hubs show reference locations at global zoom and more detailed OpenStreetMap facilities when zoomed in.
 
@@ -95,7 +105,7 @@ Checks: `node tools/globe-locale-test.cjs` verifies spherical geometry, dateline
 
 The global interface now uses English, restrained teal/peach gradients, distinct status colors, larger readable metadata and grouped top navigation. The approved banner-above-video composition and separate map page remain. Dates display UTC; recorded amounts remain explicitly IDR, including zero values. Existing free-text records and proper names are preserved.
 
-The banner uses a static panoramic logistics composition, with no animated overlays. A custom SVG CargoTrace identity is used in the header, login and favicon. The globe opening uses larger 3D vehicle models. Global-map vehicles on seeded illustrative routes move toward their destination while in transit and pause during popup inspection. This is explicitly identified as illustrated route movement, not live GPS. Other map positions remain tied to recorded events.
+The banner uses a static panoramic logistics composition, with no animated overlays. A custom SVG CargoTrace identity is used in the header, login and favicon. At this release, the globe opening used larger 3D vehicle models; the current introduction is described above. Global-map vehicles on seeded illustrative routes move toward their destination while in transit and pause during popup inspection. This is explicitly identified as illustrated route movement, not live GPS. Other map positions remain tied to recorded events.
 
 Latest verification: **66 tests passed, 1,235 assertions** on PHP 8.5.12; **42 UI renderer checks** passed across all roles. Map motion checks and Composer security audit passed. Browser QC verified delivery-period switching and the administrator dashboard at 390×844 without horizontal page overflow. Earlier global-release checks cover role dashboards, customer notifications, shipment details and logout. See [release evidence and limitations](docs/global-release.md).
 

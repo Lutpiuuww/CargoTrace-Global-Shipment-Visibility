@@ -15,3 +15,13 @@
 
 .payment-totals { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
 .payment-totals dd { margin: .25rem 0 0; font-weight: 700; }
+
+/* Keep booking forms in the same blue visual system as the role workspaces. */
+.booking-workspace { background:linear-gradient(125deg,#f5f9f8,#eaf4f6 58%,#f7faf9); }
+.booking-nav { background:var(--brand-blue-flow); }
+.booking-panel { background:var(--brand-blue-surface); border-color:#c8dfe1; }
+.booking-form input:not([type=checkbox]),.booking-form select,.booking-form textarea,.booking-account select { border:1px solid transparent; background:linear-gradient(#fff,#fff) padding-box,linear-gradient(125deg,#b8d0d3,#8abdc4) border-box; }
+.booking-workspace .button.primary { background:var(--brand-blue-flow); border-color:#155e6c; }
+@supports (-webkit-background-clip:text) {
+  .booking-heading h1,.booking-panel h2 { background:var(--brand-blue-flow); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+}

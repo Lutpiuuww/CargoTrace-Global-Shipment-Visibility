@@ -17,7 +17,23 @@
 }
 .entry-active { overflow: hidden; }
 .globe-entry { position: fixed; inset: 0; z-index: 10000; background: radial-gradient(ellipse at 50% 42%,#183641,#080f17 75%); color: #fff; }
-.globe-entry canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.globe-entry-earth { position:absolute; left:50%; top:44%; width:min(72vw,70vh,680px); aspect-ratio:1; overflow:hidden; border-radius:50%; background:radial-gradient(circle at 30% 24%,#497487,#173b63 56%,#071827); border:1px solid #7ca8b45c; box-shadow:0 0 0 8px #84b8c00b,0 0 65px #7cb9cc35,inset -22px -12px 42px #020a17; transform:translate(-50%,-50%); animation:globe-arrive .8s ease-out both; }
+.entry-wireframe { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke:#8db6bc; stroke-width:1.2; opacity:.24; transition:opacity .25s ease; }
+.globe-entry-earth.is-ready .entry-wireframe { opacity:0; }
+.globe-entry-earth canvas { display:block; width:100%; height:100%; opacity:0; transition:opacity .25s ease; }
+.globe-entry-earth canvas.is-ready { opacity:1; }
+.entry-routes { position:absolute; inset:0; width:100%; height:100%; overflow:visible; opacity:0; transition:opacity .35s ease; pointer-events:none; }
+.globe-entry-earth.is-ready .entry-routes { opacity:1; }
+.entry-route { fill:none; stroke-width:1.3; stroke-dasharray:2 7; opacity:.62; }
+.entry-route-air { stroke:#e8bba6; }
+.entry-route-sea { stroke:#8bbec8; }
+.entry-route-land { stroke:#d6e8df; }
+.entry-marker circle { fill:#0c313ae8; stroke:#e8bba6; stroke-width:1.4; }
+.entry-marker path { fill:none; stroke:#fff; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.entry-marker-sea circle { stroke:#8bbec8; }
+.entry-marker-land circle { stroke:#d6e8df; }
+.globe-entry-earth::after { content:''; position:absolute; inset:0; background:radial-gradient(circle at 29% 24%,#ffffff25 0%,transparent 39%,#0613225c 72%,#030b18d9 100%); box-shadow:inset 14px 10px 25px #c7e2ef2e,inset -24px -16px 36px #010913; border-radius:50%; }
+@keyframes globe-arrive { from { opacity:.3; transform:translate(-50%,-50%) scale(.88); } to { opacity:1; transform:translate(-50%,-50%) scale(1); } }
 .globe-entry-copy { position: absolute; inset: auto 20px 7%; text-align: center; pointer-events: none; }
 .globe-entry.is-exiting { opacity: 0; transition: opacity .4s ease; }
 .globe-entry-copy span { font: 600 clamp(1.8rem, 5vw, 2.8rem) Lexend, sans-serif; letter-spacing: -.04em; }

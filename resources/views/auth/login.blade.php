@@ -17,6 +17,12 @@
         <h1>The world moves.<br><em>Stay connected.</em></h1>
         <p>Every journey connected, across land, sea and air.</p>
         <img class="login-visual" src="{{ asset('images/cargotrace-hero.webp') }}" alt="Cargo transport by truck, ship and aircraft" width="1680" height="945">
+        <svg class="login-route-animation" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+          <path class="login-route-line" d="M25 385 C115 385 144 300 205 285 S336 233 352 92" fill="none"/>
+          <circle class="login-route-terminal" cx="25" cy="385" r="5"/>
+          <circle class="login-route-terminal" cx="352" cy="92" r="5"/>
+          <circle class="login-route-vehicle" r="7"><animateMotion dur="8s" repeatCount="indefinite" path="M25 385 C115 385 144 300 205 285 S336 233 352 92"/></circle>
+        </svg>
       </section>
       <section class="login-panel" aria-labelledby="login-title">
         <p class="eyebrow">WORKSPACE ACCESS</p><h2 id="login-title">{{ $registering ? 'Create your customer account' : 'Welcome back.' }}</h2>
