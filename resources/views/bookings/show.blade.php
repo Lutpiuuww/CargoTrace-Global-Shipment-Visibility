@@ -19,14 +19,14 @@
 @endif
 </section>
 @elseif(auth()->user()->role !== \App\Enums\UserRole::CUSTOMER && $order->payment_status === 'PAID')
-<section class="booking-panel"><h2>Schedule shipment</h2><p>Verify the addresses and route before assigning a carrier. Times below are UTC.</p>
+<section class="booking-panel"><h2>Schedule shipment</h2><p>Verify the addresses and route before assigning a carrier. Choose planned dates; exact times are not predicted.</p>
 <form action="{{ route('orders.fulfill', $order) }}" method="post" class="booking-form">@csrf
 <label for="carrier_id">Carrier</label><select id="carrier_id" name="carrier_id" required><option value="">Choose a carrier</option>@foreach($carriers as $carrier)<option value="{{ $carrier->id }}" @selected(old('carrier_id') == $carrier->id)>{{ $carrier->name }}</option>@endforeach</select>
-<label for="expected_departure_at">Departure (UTC)</label><input id="expected_departure_at" type="datetime-local" name="expected_departure_at" value="{{ old('expected_departure_at') }}" required>
-<label for="expected_arrival_at">Arrival (UTC)</label><input id="expected_arrival_at" type="datetime-local" name="expected_arrival_at" value="{{ old('expected_arrival_at') }}" required>
+<label for="expected_departure_at">Planned departure date</label><input id="expected_departure_at" type="date" name="expected_departure_at" value="{{ old('expected_departure_at') }}" required>
+<label for="expected_arrival_at">Estimated arrival date</label><input id="expected_arrival_at" type="date" name="expected_arrival_at" value="{{ old('expected_arrival_at') }}" required>
 <button class="button primary" type="submit" @disabled($carriers->isEmpty())>Create operational shipment</button></form></section>
 @elseif($order->payment_status === 'PAID')
-<section class="booking-panel"><h2>Awaiting staff scheduling</h2><p>Staff will assign a carrier and departure time.</p></section>
+<section class="booking-panel"><h2>Awaiting staff scheduling</h2><p>Staff will assign a carrier and planned departure date.</p></section>
 @endif
 @if(auth()->user()->role === \App\Enums\UserRole::CUSTOMER && $order->payment_status !== 'PAID')
 <section class="booking-panel"><h2>Payment</h2>

@@ -208,8 +208,8 @@ class BookingTest extends TestCase
     {
         $order = $this->order();
         $carrier = Carrier::factory()->create(['is_active' => true]);
-        $schedule = ['carrier_id' => $carrier->id, 'expected_departure_at' => now()->addDay()->format('Y-m-d H:i'),
-            'expected_arrival_at' => now()->addDays(3)->format('Y-m-d H:i')];
+        $schedule = ['carrier_id' => $carrier->id, 'expected_departure_at' => now()->addDay()->format('Y-m-d'),
+            'expected_arrival_at' => now()->addDays(3)->format('Y-m-d')];
         $this->actingAs($this->staff)->post('/orders/'.$order->id.'/fulfill', $schedule)->assertSessionHasErrors('order');
         $this->actingAs($this->customer)->post('/orders/'.$order->id.'/pay', $this->payment())->assertRedirect();
         $this->actingAs($this->staff)->get('/orders/'.$order->id)->assertOk()->assertSee('Schedule shipment');
@@ -225,6 +225,8 @@ class BookingTest extends TestCase
         $this->actingAs($this->customer)->getJson('/api/workspace/operations')->assertOk()->assertJsonPath('data.shipments.0.planned_route_points', $staffRoute);
         $this->getJson('/api/workspace/summary')->assertOk()->assertJsonPath('data.bookings.awaiting_schedule', 0)->assertJsonPath('data.shipments', 1);
         $this->assertDatabaseHas('shipments', ['id' => $shipmentId, 'customer_id' => $this->customer->id, 'status' => 'CREATED']);
+        $this->assertSame($schedule['expected_departure_at'], $order->fresh()->shipment->expected_departure_at->utc()->toDateString());
+        $this->assertSame($schedule['expected_arrival_at'], $order->fresh()->shipment->expected_arrival_at->utc()->toDateString());
         $this->assertDatabaseHas('tracking_events', ['shipment_id' => $shipmentId, 'event_type' => 'CREATED']);
         $this->assertDatabaseHas('notifications', ['shipment_id' => $shipmentId, 'user_id' => $this->customer->id]);
     }
@@ -247,8 +249,8 @@ class BookingTest extends TestCase
         $this->post('/orders/'.$order->id.'/pay', $this->payment())->assertRedirect();
         $this->actingAs($this->staff)->post('/orders/'.$order->id.'/fulfill', [
             'carrier_id' => Carrier::factory()->create(['is_active' => true])->id,
-            'expected_departure_at' => now()->addDay()->format('Y-m-d H:i'),
-            'expected_arrival_at' => now()->addDays(3)->format('Y-m-d H:i'),
+            'expected_departure_at' => now()->addDay()->format('Y-m-d'),
+            'expected_arrival_at' => now()->addDays(3)->format('Y-m-d'),
         ])->assertRedirect();
         $shipment = $order->fresh()->shipment;
         $administrator = User::factory()->create(['role' => UserRole::ADMINISTRATOR, 'is_active' => true]);

@@ -12,6 +12,7 @@ use App\Models\ShipmentOrder;
 use App\Services\BookingService;
 use App\Services\ShipmentService;
 use App\Services\AuditLogService;
+use Carbon\CarbonImmutable;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\Request;
@@ -121,8 +122,10 @@ class BookingController extends Controller
     {
         abort_if($request->user()->role === UserRole::CUSTOMER, 403);
         $data = $request->validate(['carrier_id' => ['required', 'integer', 'exists:carriers,id'],
-            'expected_departure_at' => ['required', 'date', 'after_or_equal:today'],
-            'expected_arrival_at' => ['required', 'date', 'after:expected_departure_at']]);
+            'expected_departure_at' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'expected_arrival_at' => ['required', 'date_format:Y-m-d', 'after_or_equal:expected_departure_at']]);
+        $data['expected_departure_at'] = CarbonImmutable::parse($data['expected_departure_at'], 'UTC')->startOfDay();
+        $data['expected_arrival_at'] = CarbonImmutable::parse($data['expected_arrival_at'], 'UTC')->endOfDay();
         $service->fulfill($order, $request->user(), $data, $shipments);
         return redirect()->route('orders.show', $order)->with('notice', 'Shipment created. Continue its operational workflow in the workspace.');
     }

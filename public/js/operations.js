@@ -149,7 +149,7 @@ function renderCustomerShipmentList(list) {
             '<td data-label="Origin">' + e(s.origin_city || s.origin || 'Not recorded') + '</td>' +
             '<td data-label="Destination">' + e(s.destination_city || s.destination || 'Not recorded') + '</td>' +
             '<td data-label="Status"><span class="shipment-status status-' + e(s.status) + '">' + e(status) + '</span>' + (delayed ? '<small class="shipment-delay">Delayed ETA' + (hours > 0 ? ' ' + e(hours) + ' hours' : '') + '</small>' : issue ? '<small class="shipment-delay">Issue recorded</small>' : '') + '</td>' +
-            '<td data-label="Estimated arrival">' + e(date(s.eta_at || s.expected_arrival_at)) + '</td>' +
+            '<td data-label="Estimated arrival">' + e(plannedDate(s.eta_at || s.expected_arrival_at)) + '</td>' +
             '<td class="shipment-action"><button type="button" class="shipment-detail-link" data-open="' + e(s.id) + '" aria-label="View details ' + e(s.number) + '">Details</button></td>' +
         '</tr>';
     }).join('') + '</tbody></table>';
@@ -753,7 +753,7 @@ function shipmentPopup(shipment) {
     const cargoTitle = shipment.cargo_type || shipment.commodity || 'Recorded cargo';
     const weightText = shipment.weight ? Number(shipment.weight).toLocaleString('en-GB') + ' kg' : '—';
     const isDemo = Boolean(shipment.is_demo);
-    const etaText = date(shipment.eta_at || shipment.expected_arrival_at);
+    const etaText = plannedDate(shipment.eta_at || shipment.expected_arrival_at);
 
     // Status label and alert logic
     let statusClass = 'ontime';
