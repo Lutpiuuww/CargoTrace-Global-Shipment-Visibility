@@ -29,6 +29,13 @@ class Shipment extends Model
         $corridors = match ($this->transport_mode) {
             'LAND' => ['Jakarta|Surabaya' => [[-6.35,107.36],[-6.46,107.67],[-6.68,108.5],[-6.91,109.13],[-6.97,110.42],[-7.48,110.74],[-7.47,111.53],[-7.52,112.23]]],
             'SEA' => [
+                'Lhokseumawe|Batam' => [
+                    [5.26,97.032], [5.32,97.05], [5.39,97.42], [5.27,97.95], [4.82,98.57],
+                    [4.07,99.42], [3.36,100.24], [2.91,100.94], [2.62,101.29],
+                    [2.40,101.72], [2.14,102.13], [1.87,102.58], [1.53,103.02],
+                    [1.26,103.34], [1.18,103.56], [1.195,103.745], [1.19,103.75],
+                    [1.19,103.77], [1.23,103.93], [1.21,104.04], [1.195,104.04],
+                ],
                 'Lagos|Hamburg' => [[5,3], [4,-4],[4,-12],[16,-18],[36,-11],[48,-6],[51,1.5],[54,5],[54,8.3],[53.9,9]],
                 'Rotterdam|Singapore' => [[52,3.8],[51,1.5],[48,-6],[43,-10],[36.8,-10],[35.96,-5.6],[37,0],[37.5,10],[35.8,15],[31.3,32.35],[30,32.58],[27.7,34],[13,43],[12.4,44],[14,55],[6,79],[5.5,81],[6,94],[6.1,97],[4,99.6],[2,102],[1.2,103.5]],
                 'Santos|Vancouver' => [[-25,-44],[-34,-50],[-48,-63],[-55,-64],[-57,-69],[-54,-76],[-42,-78],[-20,-76],[-3,-84],[16,-106],[32,-123],[47,-127],[48.4,-124.7],[48.3,-123.2],[49,-123.4]],
@@ -36,6 +43,13 @@ class Shipment extends Model
             default => [],
         };
         $waypoints = $corridors[$from->city.'|'.$to->city] ?? array_reverse($corridors[$to->city.'|'.$from->city] ?? []);
+        if ($this->transport_mode === 'SEA' && $waypoints === []) {
+            return [];
+        }
+        // These port records use onshore reference pins. The corridor ends in their approaches.
+        if ($this->transport_mode === 'SEA' && in_array($from->city.'|'.$to->city, ['Lhokseumawe|Batam', 'Batam|Lhokseumawe'], true)) {
+            return $waypoints;
+        }
         return [[(float) $from->latitude, (float) $from->longitude], ...$waypoints, [(float) $to->latitude, (float) $to->longitude]];
     }
 

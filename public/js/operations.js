@@ -535,7 +535,7 @@ function initDetailLeafletMap(data) {
             return index ? segment.slice(1) : segment;
         });
     } else if (planned.length) {
-        plannedRoute = [from, ...planned, to];
+        plannedRoute = data.transport_mode === 'SEA' ? planned : [from, ...planned, to];
     }
     if (plannedRoute.length > 1) L.polyline(plannedRoute, {
         color: '#0E8991', weight: 4, opacity: .88,
@@ -866,7 +866,7 @@ function initializeOperationsMap(shipments) {
         const to = [Number(data.destination.latitude),Number(data.destination.longitude)];
         const planned = (data.planned_route_points||[]).filter(validPoint);
         const observed = (data.points||[]).map(point=>[Number(point.latitude),Number(point.longitude)]).filter(validPoint);
-        let route = planned.length ? [from,...planned,to] : observed;
+        let route = planned.length ? (data.transport_mode === 'SEA' ? planned : [from,...planned,to]) : observed;
         if (data.transport_mode==='AIR' && planned.length) route=route.slice(1).flatMap((point,index)=>greatCircleCoordinates(route[index],point,24).map(([lon,lat])=>[lat,lon]));
         if(route.length>1)L.polyline(route,{color:'#0e8991',weight:4,opacity:.95,interactive:false}).addTo(selectedRoute);
         for(const [point,color] of [[from,'#245d77'],[to,'#9a623d']])L.circleMarker(point,{radius:6,color:'#fff',weight:2,fillColor:color,fillOpacity:1}).addTo(selectedRoute);
