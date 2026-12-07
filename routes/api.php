@@ -38,6 +38,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
 
     Route::middleware('role:ADMINISTRATOR,LOGISTICS_OPERATOR')->group(function (): void {
         Route::get('/delay-settings', [DelaySettingsController::class, 'show']);
+        Route::put('/shipments/{shipment}/carrier-route', [ShipmentController::class, 'saveCarrierRoute'])->whereNumber('shipment');
         Route::post('/shipments', [ShipmentController::class, 'store']);
         Route::patch('/shipments/{shipment}', [ShipmentController::class, 'update'])->whereNumber('shipment');
         Route::delete('/shipments/{shipment}', [ShipmentController::class, 'destroy'])->whereNumber('shipment');

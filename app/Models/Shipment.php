@@ -15,6 +15,9 @@ class Shipment extends Model
 
     public function mapRoute(): array
     {
+        if ($this->carrier_route_points) {
+            return $this->carrier_route_points;
+        }
         if ($this->is_demo && count($this->demo_route_points ?? []) >= 2) {
             return $this->demo_route_points;
         }
@@ -43,7 +46,7 @@ class Shipment extends Model
             default => [],
         };
         $waypoints = $corridors[$from->city.'|'.$to->city] ?? array_reverse($corridors[$to->city.'|'.$from->city] ?? []);
-        if ($this->transport_mode === 'SEA' && $waypoints === []) {
+        if ($waypoints === []) {
             return [];
         }
         // These port records use onshore reference pins. The corridor ends in their approaches.
@@ -54,7 +57,7 @@ class Shipment extends Model
     }
 
     protected $fillable = ['shipment_number', 'customer_id', 'carrier_id', 'origin_location_id', 'destination_location_id', 'cargo_type', 'transport_mode', 'weight', 'volume', 'expected_departure_at', 'expected_arrival_at', 'eta_at', 'status', 'is_demo', 'demo_route_points', 'vehicle_name', 'vehicle_identifier', 'weather_condition', 'weather_temp_c', 'weather_impact', 'speed_kmh'];
-    protected function casts(): array { return ['status' => ShipmentStatus::class, 'is_demo' => 'boolean', 'demo_route_points' => 'array', 'weight' => 'decimal:2', 'volume' => 'decimal:2', 'expected_departure_at' => 'datetime', 'expected_arrival_at' => 'datetime', 'eta_at' => 'datetime', 'weather_temp_c' => 'decimal:1', 'speed_kmh' => 'integer']; }
+    protected function casts(): array { return ['carrier_route_points' => 'array', 'status' => ShipmentStatus::class, 'is_demo' => 'boolean', 'demo_route_points' => 'array', 'weight' => 'decimal:2', 'volume' => 'decimal:2', 'expected_departure_at' => 'datetime', 'expected_arrival_at' => 'datetime', 'eta_at' => 'datetime', 'weather_temp_c' => 'decimal:1', 'speed_kmh' => 'integer']; }
     public function customer(): BelongsTo { return $this->belongsTo(User::class, 'customer_id'); }
     public function carrier(): BelongsTo { return $this->belongsTo(Carrier::class); }
     public function origin(): BelongsTo { return $this->belongsTo(Location::class, 'origin_location_id'); }

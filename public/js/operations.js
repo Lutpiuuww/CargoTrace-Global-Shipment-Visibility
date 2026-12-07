@@ -527,24 +527,11 @@ function initDetailLeafletMap(data) {
     const planned = (data.planned_route_points || []).map(point => [Number(point[0]), Number(point[1])])
         .filter(point => Number.isFinite(point[0]) && Number.isFinite(point[1]));
     const observed = pts;
-    let plannedRoute = [];
-    if (data.transport_mode === 'AIR') {
-        const airWaypoints = [from, ...(planned.length ? planned : []), to];
-        plannedRoute = airWaypoints.slice(1).flatMap((point, index) => {
-            const segment = greatCircleCoordinates(airWaypoints[index], point, 16).map(([lon, lat]) => [lat, lon]);
-            return index ? segment.slice(1) : segment;
-        });
-    } else if (planned.length) {
-        plannedRoute = data.transport_mode === 'SEA' ? planned : [from, ...planned, to];
-    }
+    const plannedRoute = planned;
     if (plannedRoute.length > 1) L.polyline(plannedRoute, {
         color: '#0E8991', weight: 4, opacity: .88,
         dashArray: data.is_demo ? '8 6' : null
     }).addTo(detailMapInstance);
-    if (observed.length > 1) L.polyline(observed, {
-        color: '#f97316', weight: 3, opacity: .9
-    }).addTo(detailMapInstance);
-
     // Origin marker (Blue)
     L.circleMarker(from, {
         radius: 7,
@@ -579,9 +566,36 @@ function initDetailLeafletMap(data) {
     } catch (_) {}
     const note = document.getElementById('detail-route-note');
     if (note) {
-        const mode = data.transport_mode || 'UNKNOWN';
-        const labels = { AIR: 'Reference great-circle air route', SEA: planned.length === 2 ? 'Approximate sea route' : planned.length ? 'Planned shipping corridor' : 'No sea corridor recorded; showing tracking points only', LAND: planned.length === 2 ? 'Approximate road route' : planned.length ? 'Planned road waypoints' : 'No road geometry recorded; showing tracking points only' };
-        note.textContent = (data.is_demo ? 'Planned route · ' : '') + (labels[mode] || 'Recorded journey positions; transport mode not recorded') + (observed.length ? ' · ' + observed.length + ' recorded positions. Latest: ' + (data.points.at(-1)?.location_name || 'latest coordinates') + ' (' + date(data.points.at(-1)?.occurred_at) + ')' : ' · No recorded journey positions.');
+        const idLocale = document.documentElement.lang.startsWith('id');
+        const source = data.carrier_route_provided
+            ? (idLocale ? 'Rute dari pengangkut' : 'Carrier-supplied route')
+            : planned.length
+                ? (idLocale ? 'Koridor perkiraan' : 'Illustrative corridor')
+                : (idLocale ? 'Menunggu data rute dari pengangkut' : 'Awaiting carrier route');
+        note.textContent = source + ' · ' + observed.length + (idLocale ? ' posisi tercatat' : ' recorded positions');
+        if (staff) {
+            const label = document.createElement('label');
+            label.textContent = idLocale ? 'Impor rute pengangkut (GeoJSON LineString)' : 'Import carrier route (GeoJSON LineString)';
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.geojson,.json';
+            label.append(input);
+            note.after(label);
+            input.onchange = async () => {
+                const file = input.files[0];
+                if (!file) return;
+                try {
+                    if (file.size > 1024 * 1024) throw new Error(idLocale ? 'Ukuran maksimum 1 MB.' : 'Maximum size is 1 MB.');
+                    const json = JSON.parse(await file.text());
+                    const geometry = json.type === 'Feature' ? json.geometry : json;
+                    await api('/shipments/'+data.shipment_id+'/carrier-route', {method:'PUT', body:JSON.stringify(geometry)});
+                    await shipmentDetail(data.shipment_id);
+                } catch (error) {
+                    note.textContent = error.message;
+                    input.value = '';
+                }
+            };
+        }
     }
 }
 
@@ -866,11 +880,10 @@ function initializeOperationsMap(shipments) {
         const to = [Number(data.destination.latitude),Number(data.destination.longitude)];
         const planned = (data.planned_route_points||[]).filter(validPoint);
         const observed = (data.points||[]).map(point=>[Number(point.latitude),Number(point.longitude)]).filter(validPoint);
-        let route = planned.length ? (data.transport_mode === 'SEA' ? planned : [from,...planned,to]) : observed;
-        if (data.transport_mode==='AIR' && planned.length) route=route.slice(1).flatMap((point,index)=>greatCircleCoordinates(route[index],point,24).map(([lon,lat])=>[lat,lon]));
+        const route = planned;
         if(route.length>1)L.polyline(route,{color:'#0e8991',weight:4,opacity:.95,interactive:false}).addTo(selectedRoute);
         for(const [point,color] of [[from,'#245d77'],[to,'#9a623d']])L.circleMarker(point,{radius:6,color:'#fff',weight:2,fillColor:color,fillOpacity:1}).addTo(selectedRoute);
-        if(!mapElement.hidden)selectionMap.fitBounds(L.latLngBounds([...route,from,to]),{paddingTopLeft:[30,30],paddingBottomRight:window.innerWidth>760?[410,45]:[30,45],maxZoom:9,animate:!window.matchMedia('(prefers-reduced-motion: reduce)').matches});
+        if(!mapElement.hidden)selectionMap.fitBounds(L.latLngBounds([...route,...observed,from,to]),{paddingTopLeft:[30,30],paddingBottomRight:window.innerWidth>760?[410,45]:[30,45],maxZoom:9,animate:!window.matchMedia('(prefers-reduced-motion: reduce)').matches});
     };
     document.addEventListener('cargotrace:route-selected',showSelectedRoute);
     document.addEventListener('cargotrace:selection-cleared',clearSelection);
@@ -937,7 +950,7 @@ function initializeOperationsMap(shipments) {
             if (hasRoute) {
                 const routeKey = JSON.stringify(route);
                 if (!routesDrawn.has(routeKey)) {
-                    const samples = Array.from({length:161}, (_, index) => CargoMotion.sample(journey, index / 160));
+                    const samples = route.map(point => [...point]);
                     for (let index=1;index<samples.length;index++) samples[index][1] += 360 * Math.round((samples[index-1][1]-samples[index][1])/360);
                     const line = L.polyline(samples, {
                         color: modeColors[mode] || '#0E8991',

@@ -47,7 +47,16 @@ export function mountTrackingGlobe(canvas, { shipments, select, status }) {
             const model=vehicle(shipment.transport_mode), line=new THREE.Group();world.add(model,line);
             if(route.length>1){
                 const points=[];
-                for(let i=0;i<=160;i++)points.push(new THREE.Vector3(...unitPosition(interpolateRoute(route,i/160))).multiplyScalar(1.006+(shipment.transport_mode==='AIR'?.055*Math.sin(Math.PI*i/160):0)));
+                for (let leg = 1; leg < route.length; leg++) {
+                    const segment = [route[leg - 1], route[leg]];
+                    const steps = Math.max(1, Math.ceil(160 / (route.length - 1)));
+                    for (let step = leg === 1 ? 0 : 1; step <= steps; step++) {
+                        const fraction = step / steps;
+                        const progress = (leg - 1 + fraction) / (route.length - 1);
+                        const height = shipment.transport_mode === 'AIR' ? .055 * Math.sin(Math.PI * progress) : 0;
+                        points.push(new THREE.Vector3(...unitPosition(interpolateRoute(segment, fraction))).multiplyScalar(1.006 + height));
+                    }
+                }
                 line.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:palette[shipment.transport_mode]||palette.OTHER,transparent:true,opacity:.24})));
             }
             const progress=shipment.is_demo&&shipment.status==='IN_TRANSIT'&&shipment.illustrative_progress!=null&&Number.isFinite(Number(shipment.illustrative_progress))

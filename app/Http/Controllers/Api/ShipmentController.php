@@ -155,6 +155,26 @@ class ShipmentController extends Controller
             ->withQueryString());
     }
 
+    public function saveCarrierRoute(Request $request, int $shipment): JsonResponse
+    {
+        $record = $this->findVisibleShipment($request, $shipment);
+        Gate::authorize('update', $record);
+        $data = $request->validate([
+            'type' => ['required', 'in:LineString'],
+            'coordinates' => ['required', 'array', 'list', 'min:2', 'max:5000'],
+            'coordinates.*' => ['required', 'array', 'list', 'size:2'],
+            'coordinates.*.0' => ['required', 'numeric', 'between:-180,180'],
+            'coordinates.*.1' => ['required', 'numeric', 'between:-90,90'],
+        ]);
+        $record->carrier_route_points = array_map(
+            fn (array $point) => [(float) $point[1], (float) $point[0]],
+            $data['coordinates']
+        );
+        $record->save();
+
+        return response()->json(['saved' => true]);
+    }
+
     public function map(Request $request, int $shipment): JsonResponse
     {
         $record = $this->findVisibleShipment($request, $shipment);
@@ -174,6 +194,7 @@ class ShipmentController extends Controller
             'shipment_id' => $record->id,
             'transport_mode' => $record->transport_mode,
             'is_demo' => (bool) $record->is_demo,
+            'carrier_route_provided' => (bool) $record->carrier_route_points,
             'planned_route_points' => $record->mapRoute(),
             'origin' => ['name' => $record->origin->name, 'city' => $record->origin->city, 'latitude' => (float) $record->origin->latitude, 'longitude' => (float) $record->origin->longitude],
             'destination' => ['name' => $record->destination->name, 'city' => $record->destination->city, 'latitude' => (float) $record->destination->latitude, 'longitude' => (float) $record->destination->longitude],

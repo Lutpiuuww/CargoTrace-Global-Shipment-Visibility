@@ -221,7 +221,12 @@ class BookingTest extends TestCase
         $shipmentId = $order->fresh()->shipment_id;
         $this->assertNotNull($shipmentId);
         $staffRoute = $this->getJson('/api/workspace/operations')->assertOk()->json('data.shipments.0.planned_route_points');
-        $this->assertGreaterThanOrEqual(2, count($staffRoute));
+        $this->assertSame([], $staffRoute);
+        $geometry = ['type' => 'LineString', 'coordinates' => [[106.8, -6.1], [105.2, -2.5], [103.8, 1.3]]];
+        $this->actingAs($this->staff)->putJson('/api/shipments/'.$shipmentId.'/carrier-route', $geometry)->assertOk();
+        $staffRoute = [[-6.1, 106.8], [-2.5, 105.2], [1.3, 103.8]];
+        $this->actingAs($this->customer)->putJson('/api/shipments/'.$shipmentId.'/carrier-route', $geometry)->assertForbidden();
+        $this->getJson('/api/shipments/'.$shipmentId.'/map')->assertOk()->assertJsonPath('data.planned_route_points', $staffRoute);
         $this->actingAs($this->customer)->getJson('/api/workspace/operations')->assertOk()->assertJsonPath('data.shipments.0.planned_route_points', $staffRoute);
         $this->getJson('/api/workspace/summary')->assertOk()->assertJsonPath('data.bookings.awaiting_schedule', 0)->assertJsonPath('data.shipments', 1);
         $this->assertDatabaseHas('shipments', ['id' => $shipmentId, 'customer_id' => $this->customer->id, 'status' => 'CREATED']);
