@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Models\Location;
 use App\Models\Shipment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -72,7 +73,17 @@ class ExternalWeatherApiTest extends TestCase
     public function test_sea_route_conditions_include_modelled_waves_when_available(): void
     {
         $owner = User::factory()->create();
-        $shipment = Shipment::factory()->create(['customer_id' => $owner->id, 'transport_mode' => 'SEA']);
+        $destination = Location::factory()->create([
+            'name' => 'Port of Ambon',
+            'city' => 'Ambon',
+            'latitude' => -3.691,
+            'longitude' => 128.175,
+        ]);
+        $shipment = Shipment::factory()->create([
+            'customer_id' => $owner->id,
+            'destination_location_id' => $destination->id,
+            'transport_mode' => 'SEA',
+        ]);
         Http::preventStrayRequests();
         Http::fake([
             'marine-api.open-meteo.com/*' => Http::response(['current' => [

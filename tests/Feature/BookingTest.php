@@ -26,7 +26,7 @@ class BookingTest extends TestCase
         $this->customer = User::factory()->create(['role' => UserRole::CUSTOMER, 'is_active' => true]);
         $this->staff = User::factory()->create(['role' => UserRole::LOGISTICS_OPERATOR, 'is_active' => true]);
         $this->rate = BookingRate::create(['origin_location_id' => Location::factory()->create()->id,
-            'destination_location_id' => Location::factory()->create(['city' => 'Singapore', 'country_code' => 'SG'])->id,
+            'destination_location_id' => Location::factory()->create(['city' => 'Singapore', 'country_code' => 'SG', 'latitude' => 1.35, 'longitude' => 103.82])->id,
             'transport_mode' => 'AIR', 'service' => 'Standard test', 'base_idr' => 50000,
             'per_kg_idr' => 10000, 'volumetric_divisor' => 5000, 'packing_idr' => 25000, 'is_active' => true]);
     }
@@ -221,7 +221,7 @@ class BookingTest extends TestCase
         $shipmentId = $order->fresh()->shipment_id;
         $this->assertNotNull($shipmentId);
         $staffRoute = $this->getJson('/api/workspace/operations')->assertOk()->json('data.shipments.0.planned_route_points');
-        $this->assertSame([], $staffRoute);
+        $this->assertGreaterThan(2, count($staffRoute));
         $geometry = ['type' => 'LineString', 'coordinates' => [[106.8, -6.1], [105.2, -2.5], [103.8, 1.3]]];
         $this->actingAs($this->staff)->putJson('/api/shipments/'.$shipmentId.'/carrier-route', $geometry)->assertOk();
         $staffRoute = [[-6.1, 106.8], [-2.5, 105.2], [1.3, 103.8]];

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ShipmentStatus;
+use App\Services\TransportRoutes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +14,7 @@ class Shipment extends Model
 {
     use HasFactory, SoftDeletes;
 
-    public function mapRoute(): array
+    public function mapRoute(bool $fetchRoad = false): array
     {
         if ($this->carrier_route_points) {
             return $this->carrier_route_points;
@@ -27,6 +28,13 @@ class Shipment extends Model
             || $from?->latitude === null || $from->longitude === null
             || $to?->latitude === null || $to->longitude === null) {
             return [];
+        }
+        if ($this->transport_mode === 'AIR') {
+            return TransportRoutes::air($from, $to);
+        }
+        if ($this->transport_mode === 'LAND') {
+            $road = TransportRoutes::road($from, $to, $fetchRoad);
+            if ($road) return $road;
         }
         // Intermediate points trace approximate corridors for the published booking tariffs.
         $corridors = match ($this->transport_mode) {
@@ -47,7 +55,7 @@ class Shipment extends Model
         };
         $waypoints = $corridors[$from->city.'|'.$to->city] ?? array_reverse($corridors[$to->city.'|'.$from->city] ?? []);
         if ($waypoints === []) {
-            return [];
+            return $this->transport_mode === 'SEA' ? TransportRoutes::sea($from, $to) : [];
         }
         // These port records use onshore reference pins. The corridor ends in their approaches.
         if ($this->transport_mode === 'SEA' && in_array($from->city.'|'.$to->city, ['Lhokseumawe|Batam', 'Batam|Lhokseumawe'], true)) {

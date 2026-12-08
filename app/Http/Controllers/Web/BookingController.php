@@ -127,6 +127,9 @@ class BookingController extends Controller
         $data['expected_departure_at'] = CarbonImmutable::parse($data['expected_departure_at'], 'UTC')->startOfDay();
         $data['expected_arrival_at'] = CarbonImmutable::parse($data['expected_arrival_at'], 'UTC')->endOfDay();
         $service->fulfill($order, $request->user(), $data, $shipments);
+        if (($order->quote['mode'] ?? null) === 'LAND') {
+            $order->fresh()->shipment?->mapRoute(fetchRoad: true);
+        }
         return redirect()->route('orders.show', $order)->with('notice', 'Shipment created. Continue its operational workflow in the workspace.');
     }
 

@@ -570,7 +570,11 @@ function initDetailLeafletMap(data) {
         const source = data.carrier_route_provided
             ? (idLocale ? 'Rute dari pengangkut' : 'Carrier-supplied route')
             : planned.length
-                ? (idLocale ? 'Koridor perkiraan' : 'Illustrative corridor')
+                ? ({
+                    AIR: idLocale ? 'Perkiraan lintasan udara' : 'Estimated air corridor',
+                    LAND: idLocale ? 'Perkiraan jalur darat' : 'Estimated land route',
+                    SEA: idLocale ? 'Perkiraan jalur pelayaran' : 'Estimated shipping corridor'
+                }[data.transport_mode] || (idLocale ? 'Koridor perkiraan' : 'Illustrative corridor'))
                 : (idLocale ? 'Menunggu data rute dari pengangkut' : 'Awaiting carrier route');
         note.textContent = source + ' · ' + observed.length + (idLocale ? ' posisi tercatat' : ' recorded positions');
         if (staff) {

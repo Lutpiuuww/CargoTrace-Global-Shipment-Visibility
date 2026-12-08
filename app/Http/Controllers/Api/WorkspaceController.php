@@ -61,8 +61,8 @@ class WorkspaceController extends Controller
             $query->where('customer_id', $request->user()->id);
         }
         $shipments = (clone $query)->with([
-            'origin:id,name,latitude,longitude,city,country',
-            'destination:id,name,latitude,longitude,city,country',
+            'origin:id,name,latitude,longitude,city,country,country_code',
+            'destination:id,name,latitude,longitude,city,country,country_code',
             'carrier:id,name',
             'items:id,shipment_id,description,quantity,unit,declared_value',
             'exceptions' => fn ($q) => $q->where('status', '!=', 'RESOLVED')->orderByDesc('detected_at'),

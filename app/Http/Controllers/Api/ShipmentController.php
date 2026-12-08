@@ -195,7 +195,7 @@ class ShipmentController extends Controller
             'transport_mode' => $record->transport_mode,
             'is_demo' => (bool) $record->is_demo,
             'carrier_route_provided' => (bool) $record->carrier_route_points,
-            'planned_route_points' => $record->mapRoute(),
+            'planned_route_points' => $record->mapRoute(fetchRoad: true),
             'origin' => ['name' => $record->origin->name, 'city' => $record->origin->city, 'latitude' => (float) $record->origin->latitude, 'longitude' => (float) $record->origin->longitude],
             'destination' => ['name' => $record->destination->name, 'city' => $record->destination->city, 'latitude' => (float) $record->destination->latitude, 'longitude' => (float) $record->destination->longitude],
             'points' => $points,

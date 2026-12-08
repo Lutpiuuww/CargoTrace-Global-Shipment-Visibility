@@ -18,3 +18,7 @@
 Edit prompt: “Extract ONLY the detached aircraft robot HEAD shown on LEFT side. Preserve the head design, proportions, materials, colors, happy cyan curved eyes, nose, side jet turbines and top fin. Remove all blue background, circular medallion, captions, entire right character and all text. Single isolated head centered on transparent background with safe padding. Do not add body or limbs.”
 
 The application uses synthetic seeded logistics records for development and academic demonstrations. Existing user-authored operational data is not replaced by the global reference-hub seeder.
+
+## Transport routing data
+
+Airport coordinates are from [OurAirports](https://ourairports.com/data/) (public domain). The maritime graph is derived from [SeaRoute](https://github.com/genthalili/searoute-py) 1.6.2, with its license in resources/data/SeaRoute-LICENSE.txt. Both datasets support geographic estimates. Road geometry uses the OSRM driving profile with OpenStreetMap data.
